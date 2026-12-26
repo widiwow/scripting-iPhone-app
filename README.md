@@ -7,6 +7,7 @@ Scripts for apps and widgets built with [Scripting](https://scripting.fun) on iP
 | Script | Description |
 |---|---|
 | [Daily Checklist](./Checklist%20diario) | Interactive Home Screen widget with daily and weekday tasks |
+| [upload to GitHub](./upload%20to%20GitHub) | Upload your Scripting scripts to GitHub directly from the app |
 
 ## How to use
 
