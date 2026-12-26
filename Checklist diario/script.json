@@ -35,7 +35,7 @@
     "fr" : "",
     "ru" : ""
   },
-  "description" : "Widget de checklist diario con tareas extra según el día de la semana",
+    "description" : "Daily checklist widget with extra tasks by weekday",
   "author" : {
     "email" : "",
     "name" : "Nicolas Cisternas Torres",
