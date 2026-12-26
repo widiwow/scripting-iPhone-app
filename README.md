@@ -1,2 +1,23 @@
-# scripting-iPhone-app
-Scrips for apps and widget in the "Scripting" app by Shenzhen Yin Shi Technology 
+# Scripting iPhone App
+
+Scripts for apps and widgets built with [Scripting](https://scripting.fun) on iPhone.
+
+## Scripts
+
+| Script | Description |
+|---|---|
+| [Daily Checklist](./Checklist%20diario) | Interactive Home Screen widget with daily and weekday tasks |
+
+## How to use
+
+1. Open the folder of the script you want.
+2. Create a new script in Scripting and copy the files into it.
+3. Run it, or add it as a Home Screen widget.
+
+## About
+
+I'm learning to build apps and widgets with TypeScript. Feedback and suggestions are welcome through Issues.
+
+## Author
+
+[NAO](https://github.com/widiwow)
