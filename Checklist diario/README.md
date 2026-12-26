@@ -30,7 +30,7 @@ An interactive widget for [Scripting](https://scripting.fun) (iPhone) that shows
 ## Notes
 
 - The widget shows up to 11 pending tasks at a time; the rest appear as you check off the earlier ones.
-- <Code comments in the logic files are in Spanish. You can change the text in `widget.tsx`.
+- Code comments in the logic files are in Spanish. You can change the text in `widget.tsx`.
 - Task names must be unique.
 
 ## Author
