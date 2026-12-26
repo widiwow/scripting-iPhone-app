@@ -68,6 +68,37 @@ async function subir(token: string, origen: string, destino: string) {
   return true
 }
 
+// Agrega una fila a la tabla del README principal
+async function actualizarReadme(token: string, carpeta: string) {
+  const res = await api(token, "README.md")
+  if (!res.ok) throw fallo(res.status, "README.md")
+  const info = await res.json()
+  const texto = Data.fromBase64String(info.content.replace(/\n/g, ""))!.toRawString("utf-8")!
+
+  const enlace = `(./${encodeURIComponent(carpeta)})`
+  if (texto.includes(enlace)) return // ya está en la tabla
+
+  const lineas = texto.split("\n")
+  let i = lineas.findIndex((l) => l.trim() === "## Scripts")
+  if (i < 0) return
+  while (i < lineas.length && !lineas[i].startsWith("|")) i++
+  if (i === lineas.length) return
+  while (lineas[i]?.startsWith("|")) i++
+
+  const descripcion = (await Dialog.prompt({
+    title: "Descripción en inglés para el README",
+  }))?.trim()
+  if (!descripcion) return
+  lineas.splice(i, 0, `| [${carpeta}]${enlace} | ${descripcion.replace(/\|/g, "-")} |`)
+
+  const put = await api(token, "README.md", {
+    message: `Add ${carpeta} to README`,
+    content: Data.fromString(lineas.join("\n"))!.toBase64String(),
+    sha: info.sha,
+  })
+  if (!put.ok) throw fallo(put.status, "README.md")
+}
+
 async function main() {
   const token = await obtenerToken()
   if (!token) return
@@ -113,6 +144,7 @@ async function main() {
   for (const n of archivos) {
     if (await subir(token, Path.join(dir, n), `${destino}/${n}`)) subidos++
   }
+  await actualizarReadme(token, destino)
   await Dialog.alert({
     title: "Listo",
     message: `${subidos} archivo(s) subidos, ${archivos.length - subidos} sin cambios.`,
