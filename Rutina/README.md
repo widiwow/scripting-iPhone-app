@@ -36,7 +36,8 @@ In the large widget, set **Parameter** to `series` to chart weekly sets instead 
 ## Notes
 
 - Everything is stored on the iPhone. The only thing sent out is the multi-gym model you search for.
-- Station detection reads public product pages and can be wrong: check the list against your machine. "Analizar con IA" is optional and uses the AI provider you set up in Scripting, which may charge you.
+- Station detection reads public product pages and can be wrong: check the list against your machine. The AI options (photo or model name) are optional and use the provider you set up in Scripting, which may charge you. The photo is sent to that provider.
+- Plate-loaded benches ("banca combo") are supported: log only the plates, not the bar.
 - Suggested loads are estimates. This is not medical advice.
 
 ## Author

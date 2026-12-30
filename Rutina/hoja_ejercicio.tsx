@@ -13,6 +13,8 @@ const video = (nombre: string, modelo: string | null) =>
 export function HojaEjercicio({ app, plan, diaId, programa, cerrar }:
   { cerrar: () => void; app: App; plan: Prescripcion; diaId?: string; programa: string }) {
   const x = ejercicio(plan.ejercicioId)
+  // Con barra la técnica es la misma en cualquier banca: el modelo solo ensucia la búsqueda
+  const modelo = x.equipo.includes("multifuncional") && x.estacion !== "banca_barra" ? app.perfil?.maquina?.modelo || null : null
   const historial = marcas(x.id, app.sesiones).slice(-4).reverse()
   const otros = diaId ? alternativas(x.id, programa, app.perfil!, app.kg).slice(0, 5) : []
   const donde = [
@@ -25,11 +27,12 @@ export function HojaEjercicio({ app, plan, diaId, programa, cerrar }:
     <Tarjeta>
       <Etiqueta>Cómo se hace</Etiqueta>
       <Nota tam={15} color={C.tinta}>{x.como}</Nota>
+      {x.estacion === "banca_barra" ? <Nota tam={13}>Anota solo el peso de los discos, sin contar la barra.</Nota> : null}
       {x.porMano ? <Nota tam={13}>Anota el peso de una sola mancuerna.</Nota> : null}
       {x.porLado ? <Nota tam={13}>Las repeticiones son por cada lado.</Nota> : null}
     </Tarjeta>
-    <Boton texto={x.equipo.includes("multifuncional") && app.perfil?.maquina ? "Ver videos con tu máquina" : "Ver videos"}
-      icono="play.rectangle" accion={() => Safari.present(video(x.nombre, x.equipo.includes("multifuncional") ? app.perfil?.maquina?.modelo ?? null : null), false)} />
+    <Boton texto={modelo ? "Ver videos con tu máquina" : "Ver videos"}
+      icono="play.rectangle" accion={() => Safari.present(video(x.nombre, modelo), false)} />
     {historial.length > 0 ? <Tarjeta>
       <Etiqueta>Últimas marcas</Etiqueta>
       {historial.map((m) => <HStack key={m.fecha}>

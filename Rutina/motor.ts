@@ -189,8 +189,14 @@ export function generarRutina(programa: string, p: Perfil, kg: number): Rutina {
 }
 
 // ── Cargas ────────────────────────────────────────────
-const paso = (x: Ejercicio) => (x.porMano ? 1 : x.equipo.includes("kettlebell") ? 2 : 2.5)
+const paso = (x: Ejercicio) => x.salto ?? (x.porMano ? 1 : x.equipo.includes("kettlebell") ? 2 : 2.5)
 const redondear = (kg: number, x: Ejercicio) => Math.max(paso(x), Math.round(kg / paso(x)) * paso(x))
+
+// Lo máximo que se puede poner en la máquina, en saltos que existan
+function topeDe(x: Ejercicio, p: Perfil) {
+  const max = x.equipo.includes("multifuncional") ? p.maquina?.pesoMax : null
+  return max ? Math.max(paso(x), Math.floor(max / paso(x)) * paso(x)) : null
+}
 
 // Primera vez: estimación prudente según peso y estatura.
 // Con sobrepeso se usa el peso equivalente a un IMC de 25.
@@ -200,7 +206,7 @@ export function cargaInicial(x: Ejercicio, p: Perfil, kg: number) {
   const nivel = { 1: 0.6, 2: 1, 3: 1.25 }[p.nivel]
   const meta = { fuerza: 1.1, salto: 1, musculo: 0.9, tonificar: 0.75, peso: 0.75, resistencia: 0.6 }[p.objetivo]
   const carga = redondear(referencia * x.factor * nivel * meta, x)
-  const tope = x.equipo.includes("multifuncional") ? p.maquina?.pesoMax : null
+  const tope = topeDe(x, p)
   return tope ? Math.min(carga, tope) : carga
 }
 
@@ -229,9 +235,9 @@ export function sugerir(plan: Prescripcion, anterior: Serie[] | null, p: Perfil,
       : { kg: 0, reps: Math.max(peor, 1), motivo: "Repite y completa las series" }
   }
   if (completas && peor >= plan.max) {
-    const tope = x.equipo.includes("multifuncional") ? p.maquina?.pesoMax : null
+    const tope = topeDe(x, p)
     const nueva = carga + paso(x)
-    if (tope && nueva > tope) return { kg: tope, reps: peor + 1, motivo: "Tope de la máquina: suma repeticiones" }
+    if (tope && nueva > tope) return { kg: tope, reps: peor + 1, motivo: "Ya usas todo el peso: suma repeticiones y baja más lento" }
     return { kg: nueva, reps: plan.min, motivo: `Sube ${String(paso(x)).replace(".", ",")} kg` }
   }
   if (peor < plan.min) return { kg: carga, reps: plan.min, motivo: "Mantén el peso hasta completar" }

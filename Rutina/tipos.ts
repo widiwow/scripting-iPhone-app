@@ -8,7 +8,7 @@ export type Equipo =
 export type Estacion =
   | "polea_alta" | "polea_baja" | "press_pecho" | "mariposa" | "press_hombro"
   | "extension_pierna" | "curl_pierna" | "prensa" | "remo_sentado"
-  | "predicador" | "fondos" | "elevacion_piernas"
+  | "predicador" | "fondos" | "elevacion_piernas" | "banca_barra"
 
 export type Nivel = 1 | 2 | 3
 
@@ -33,6 +33,7 @@ export type Ejercicio = {
   impacto?: boolean       // saltos y carrera: se evita con IMC alto
   factor?: number         // carga orientativa / peso corporal (nivel intermedio)
   porMano?: boolean       // el peso se anota por mancuerna
+  salto?: number          // de a cuántos kilos sube la carga
   porLado?: boolean       // las repeticiones son por pierna o brazo
   segundaOpcion?: boolean // solo si no hay algo mejor para ese patrón
   como: string
@@ -58,7 +59,7 @@ export type Rutina = {
 export type Maquina = {
   modelo: string
   estaciones: Estacion[]
-  pesoMax: number | null  // kilos de la torre de placas, si se conoce
+  pesoMax: number | null  // kilos de la torre de placas o de todos los discos, si se conoce
   fuentes: { titulo: string; url: string }[]
 }
 

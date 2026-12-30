@@ -2,7 +2,8 @@
 import { Button, HStack, Image, ProgressView, RoundedRectangle, Text, TextField, useState, VStack } from "scripting"
 import { DIAS, leerNumero, num } from "./datos"
 import { EQUIPOS, ESTACIONES, ESTACIONES_BASICAS, OBJETIVOS } from "./ejercicios"
-import { analizarConIA, buscarMaquina, Hallazgo } from "./maquina"
+import { analizarConIA, basicas, buscarMaquina, conocida, elegirFoto } from "./maquina"
+import type { Hallazgo } from "./maquina"
 import { categoriaImc, imc } from "./motor"
 import type { Equipo, Estacion, Nivel, Objetivo, Perfil } from "./tipos"
 import { Boton, C, Etiqueta, Nota, Opcion, Pildora, serif, Tarjeta } from "./ui"
@@ -104,6 +105,7 @@ function BuscarMaquina(props: Props) {
   const [ocupado, ocupar] = useState<string | null>(null)
   const [mensaje, avisar] = useState<string | null>(null)
   const [hallazgo, guardar] = useState<Hallazgo | null>(null)
+  const [peso, escribirPeso] = useState(maquina?.pesoMax ? num(maquina.pesoMax) : "")
   const estaciones = maquina?.estaciones ?? ESTACIONES_BASICAS
 
   const poner = (cambio: { estaciones?: Estacion[]; pesoMax?: number | null; fuentes?: Hallazgo["fuentes"] }) => fijar({
@@ -112,15 +114,22 @@ function BuscarMaquina(props: Props) {
 
   const buscar = async () => {
     if (!modelo.trim()) return avisar("Escribe la marca y el modelo.")
+    const c = conocida(modelo)
+    if (c) {
+      poner({ estaciones: c.estaciones, pesoMax: c.pesoMax, fuentes: c.fuentes })
+      escribirPeso(num(c.pesoMax))
+      return avisar(c.nota)
+    }
     ocupar("Buscando en Internet…")
     avisar(null)
     try {
       const h = await buscarMaquina(modelo.trim())
       guardar(h)
       poner({
-        estaciones: h.estaciones.length > 0 ? h.estaciones : ESTACIONES_BASICAS,
+        estaciones: h.estaciones.length > 0 ? h.estaciones : basicas(modelo),
         pesoMax: h.pesoMax, fuentes: h.fuentes,
       })
+      escribirPeso(h.pesoMax ? num(h.pesoMax) : "")
       avisar(h.estaciones.length > 0
         ? `Encontré ${h.estaciones.length} estaciones en ${h.fuentes.length} ${h.fuentes.length === 1 ? "página" : "páginas"}. Revisa que coincidan con tu máquina.`
         : h.fuentes.length > 0
@@ -133,16 +142,20 @@ function BuscarMaquina(props: Props) {
     }
   }
 
-  const conIA = async () => {
-    ocupar("Analizando con IA…")
+  const conIA = async (camara?: boolean) => {
     try {
-      const r = await analizarConIA(modelo.trim(), hallazgo?.texto ?? "")
+      const foto = camara == null ? undefined : await elegirFoto(camara)
+      if (foto === null) return // canceló la foto
+      ocupar(foto ? "La IA está mirando tu foto…" : "Analizando con IA…")
+      const r = await analizarConIA(modelo.trim(), hallazgo?.texto ?? "", foto)
       if (r.estaciones.length > 0) {
-        poner({ estaciones: r.estaciones, pesoMax: r.pesoMax ?? maquina?.pesoMax ?? null })
+        const kg = r.pesoMax ?? maquina?.pesoMax ?? null
+        poner({ estaciones: r.estaciones, pesoMax: kg })
+        escribirPeso(kg ? num(kg) : "")
         avisar("La IA actualizó las estaciones. Puede equivocarse: compáralas con tu máquina.")
-      } else avisar("La IA tampoco reconoce este modelo. Marca las estaciones a mano.")
-    } catch {
-      avisar("El asistente no respondió. Revisa que tengas un proveedor configurado en Scripting.")
+      } else avisar("La IA no pudo identificarla. Prueba con una foto donde se vea completa o marca las partes a mano.")
+    } catch (e) {
+      avisar(`El asistente no respondió. Revisa tu proveedor de IA en Scripting. Detalle: ${String(e).slice(0, 160)}`)
     } finally {
       ocupar(null)
     }
@@ -157,15 +170,21 @@ function BuscarMaquina(props: Props) {
       </HStack>
       : <Boton principal texto="Buscar mi máquina" icono="magnifyingglass" accion={buscar} />}
     {mensaje ? <Nota tam={14} color={C.tinta}>{mensaje}</Nota> : null}
-    {!ocupado && mensaje && modelo.trim() && Assistant.isAvailable
-      ? <Boton texto="Analizar con IA" icono="sparkles" accion={conIA} /> : null}
+    {!ocupado && Assistant.isAvailable ? <VStack alignment="leading" spacing={10}>
+      <HStack spacing={10}>
+        <Boton texto="Tomar foto" icono="camera" accion={() => conIA(true)} />
+        <Boton texto="Elegir foto" icono="photo" accion={() => conIA(false)} />
+      </HStack>
+      {mensaje && modelo.trim() ? <Boton texto="Analizar el nombre con IA" icono="sparkles" accion={() => conIA()} /> : null}
+      <Nota tam={13}>La IA de Scripting reconoce las partes de tu máquina en la foto.</Nota>
+    </VStack> : null}
     {(maquina?.fuentes ?? []).map((f) => <Button key={f.url} buttonStyle="plain" action={() => Safari.present(f.url, false)}>
       <HStack spacing={8} contentShape="rect">
         <Image systemName="link" font={12} foregroundStyle={C.oro} />
         <Text font={13} foregroundStyle={C.oro} lineLimit={1}>{f.titulo}</Text>
       </HStack>
     </Button>)}
-    <Etiqueta tam={10}>Estaciones de tu máquina</Etiqueta>
+    <Etiqueta tam={10}>Partes de tu máquina</Etiqueta>
     {(Object.keys(ESTACIONES) as Estacion[]).map((k) => {
       const activa = estaciones.includes(k)
       return <Button key={k} buttonStyle="plain" action={() => poner({ estaciones: alternar(estaciones, k) })}>
@@ -175,7 +194,12 @@ function BuscarMaquina(props: Props) {
         </HStack>
       </Button>
     })}
-    {maquina?.pesoMax ? <Nota tam={13}>{`Torre de placas: unos ${maquina.pesoMax} kg. No sugeriré más que eso.`}</Nota> : null}
+    <Entrada numero titulo="Peso total disponible (kg)" ejemplo="Opcional" valor={peso} cambiar={(t) => {
+      escribirPeso(t)
+      const v = leerNumero(t)
+      poner({ pesoMax: v && v <= 400 ? v : null })
+    }} />
+    <Nota tam={13}>Suma de tus discos o de la torre de placas. No te sugeriré más que eso.</Nota>
   </Tarjeta>
 }
 

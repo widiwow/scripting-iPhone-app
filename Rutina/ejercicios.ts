@@ -10,7 +10,7 @@ export const OBJETIVOS: Record<Objetivo, { nombre: string; frase: string; icono:
 }
 
 export const EQUIPOS: Record<Equipo, { nombre: string; icono: string }> = {
-  multifuncional: { nombre: "Multifuncional", icono: "square.grid.3x3.square" },
+  multifuncional: { nombre: "Multifuncional o banca combo", icono: "square.grid.3x3.square" },
   mancuernas: { nombre: "Mancuernas", icono: "dumbbell" },
   dominadas: { nombre: "Barra de dominadas", icono: "figure.climbing" },
   bicicleta: { nombre: "Bicicleta", icono: "figure.indoor.cycle" },
@@ -25,16 +25,17 @@ export const EQUIPOS: Record<Equipo, { nombre: string; icono: string }> = {
 
 // Palabras que delatan cada estación en fichas de producto (español e inglés)
 export const ESTACIONES: Record<Estacion, { nombre: string; claves: string[] }> = {
+  banca_barra: { nombre: "Banca con barra y discos", claves: ["set completo de discos", "discos de", "discos en", "barra recta", "barra metalica", "barra de 1", "combo banca", "banca combo", "banca de musculacion", "banco de musculacion", "weight bench", "olympic bench"] },
   polea_alta: { nombre: "Polea alta", claves: ["polea alta", "polea superior", "jalon", "lat pull", "lat bar", "high pulley", "dorsales", "barra dorsal"] },
   polea_baja: { nombre: "Polea baja", claves: ["polea baja", "polea inferior", "low pulley", "low row", "lower pulley"] },
   press_pecho: { nombre: "Press de pecho", claves: ["press de pecho", "press pecho", "press de banca", "chest press", "bench press", "prensa de pecho"] },
   mariposa: { nombre: "Mariposa / pec deck", claves: ["mariposa", "pec deck", "pec fly", "butterfly", "pec dec", "contractora", "chest fly", "aperturas"] },
   press_hombro: { nombre: "Press de hombros", claves: ["press de hombro", "press hombro", "press militar", "shoulder press", "overhead press"] },
-  extension_pierna: { nombre: "Extensión de piernas", claves: ["extension de pierna", "extensiones de pierna", "leg extension", "leg developer", "extension de cuadriceps", "desarrollador de pierna"] },
-  curl_pierna: { nombre: "Curl femoral", claves: ["curl femoral", "curl de pierna", "leg curl", "leg developer", "flexion de pierna", "desarrollador de pierna"] },
+  extension_pierna: { nombre: "Extensión de piernas", claves: ["extension de pierna", "extensiones de pierna", "leg extension", "leg developer", "extension de cuadriceps", "desarrollador de pierna", "desarrollador con rodillo", "estacion de pierna", "estaciones para pierna", "extensiones y curl"] },
+  curl_pierna: { nombre: "Curl femoral", claves: ["curl femoral", "curl de pierna", "leg curl", "leg developer", "flexion de pierna", "desarrollador de pierna", "desarrollador con rodillo", "curls de pierna", "estacion de pierna", "estaciones para pierna"] },
   prensa: { nombre: "Prensa de piernas", claves: ["leg press", "prensa de pierna", "press de pierna", "prensa pierna"] },
   remo_sentado: { nombre: "Remo sentado", claves: ["remo sentado", "remo bajo", "seated row", "mid row", "remo horizontal"] },
-  predicador: { nombre: "Banco predicador", claves: ["predicador", "preacher", "banco scott", "scott", "arm curl"] },
+  predicador: { nombre: "Banco predicador", claves: ["predicador", "preacher", "larry scott", "banco scott", "scott", "arm curl"] },
   fondos: { nombre: "Fondos", claves: ["fondos", "paralelas", "dip station", "dips", "vkr", "power tower"] },
   elevacion_piernas: { nombre: "Elevación de piernas", claves: ["elevacion de pierna", "elevacion de rodilla", "vertical knee", "knee raise", "leg raise", "vkr"] },
 }
@@ -43,15 +44,36 @@ export const ESTACIONES: Record<Estacion, { nombre: string; claves: string[] }> 
 export const ESTACIONES_BASICAS: Estacion[] =
   ["polea_alta", "polea_baja", "press_pecho", "mariposa", "extension_pierna"]
 
-type Extra = Partial<Pick<Ejercicio, "estacion" | "impacto" | "factor" | "porMano" | "porLado" | "segundaOpcion">>
+// Banca combo: se carga con discos y no tiene poleas
+export const ESTACIONES_BANCA: Estacion[] = ["banca_barra", "extension_pierna", "curl_pierna"]
+
+type Extra = Partial<Pick<Ejercicio, "estacion" | "impacto" | "factor" | "porMano" | "porLado" | "segundaOpcion" | "salto">>
 const e = (
   id: string, nombre: string, patron: Patron, modo: Modo, nivel: Nivel,
   equipo: Equipo[], como: string, extra: Extra = {},
 ): Ejercicio => ({ id, nombre, patron, modo, nivel, equipo, como, ...extra })
 
 const M: Equipo[] = ["multifuncional"]
+// Banca combo: se anotan solo los discos, que se ponen de a pares (2,5 + 2,5)
+const B = (factor: number, extra: Extra = {}): Extra => ({ estacion: "banca_barra", factor, salto: 5, ...extra })
 
 export const EJERCICIOS: Ejercicio[] = [
+  // ── Banca combo con barra y discos ────────────────
+  e("combo_press", "Press de banca con barra", "empuje_h", "peso", 1, M, "Escápulas juntas y pies firmes. Baja la barra al pecho medio y empuja. Pon los seguros y no llegues al fallo si entrenas a solas.", B(0.45)),
+  e("combo_inclinado", "Press inclinado con barra", "empuje_h", "peso", 1, M, "Respaldo a unos 30°. Baja la barra a la parte alta del pecho y empuja.", B(0.38)),
+  e("combo_militar", "Press de hombros con barra", "empuje_v", "peso", 1, M, "De pie, abdomen y glúteos firmes. Empuja la barra desde los hombros hasta arriba.", B(0.25)),
+  e("combo_pullover", "Pullover con barra en banca", "tiron_v", "peso", 1, M, "Acostado, codos algo flexionados. Lleva la barra atrás de la cabeza y vuelve usando la espalda.", B(0.18)),
+  e("combo_remo", "Remo inclinado con barra", "tiron_h", "peso", 1, M, "Torso inclinado y espalda recta. Lleva la barra al ombligo juntando las escápulas.", B(0.4)),
+  e("combo_sentadilla", "Sentadilla con barra ligera", "rodilla", "peso", 1, M, "Lleva la barra a la parte delantera de los hombros. Baja con el pecho alto y sube empujando el suelo.", B(0.4)),
+  e("combo_bulgara", "Sentadilla búlgara con barra ligera", "una_pierna", "peso", 2, M, "Pie trasero sobre la banca y barra en los hombros. Baja recto y empuja con el talón.", B(0.2, { porLado: true })),
+  e("combo_zancada", "Zancadas con barra ligera", "una_pierna", "peso", 1, M, "Barra en los hombros. Paso largo atrás, rodilla cerca del suelo.", B(0.2, { porLado: true })),
+  e("combo_rumano", "Peso muerto rumano con barra", "cadera", "peso", 1, M, "Cadera atrás, rodillas apenas flexionadas y barra pegada a las piernas. Baja hasta media pierna.", B(0.5)),
+  e("combo_cadera", "Empuje de cadera en la banca", "cadera", "peso", 1, M, "Espalda alta en el borde de la banca y barra sobre la cadera, con una toalla. Sube apretando glúteos. Asegura que la banca no se mueva.", B(0.5)),
+  e("combo_talones", "Elevación de talones con barra", "pantorrilla", "peso", 1, M, "Barra en los hombros. Sube en punta de pies, pausa 1 segundo y baja completo.", B(0.4)),
+  e("combo_curl", "Curl de bíceps con barra", "biceps", "peso", 1, M, "Codos fijos. Sube sin balancear la espalda.", B(0.2)),
+  e("combo_frances", "Press francés con barra", "triceps", "peso", 1, M, "Acostado, baja la barra hacia la frente doblando solo los codos y extiende. Empieza muy liviano.", B(0.15)),
+  e("combo_crunch", "Crunch con disco", "core", "peso", 1, M, "Acostado, disco sobre el pecho. Sube los hombros sin tirar del cuello.", { estacion: "banca_barra", factor: 0.06 }),
+
   // ── Empuje horizontal ─────────────────────────────
   e("press_banca", "Press de banca con barra", "empuje_h", "peso", 2, ["barra", "banca"], "Escápulas juntas, baja la barra al pecho medio y empuja sin despegar los glúteos. Entrena acompañado o con topes.", { factor: 0.6 }),
   e("press_maquina", "Press de pecho en máquina", "empuje_h", "peso", 1, M, "Agarres a la altura del pecho. Empuja sin bloquear los codos y vuelve lento.", { estacion: "press_pecho", factor: 0.5 }),
