@@ -5,7 +5,7 @@ import { OBJETIVOS, ejercicio } from "./ejercicios"
 import { HojaEjercicio } from "./hoja_ejercicio"
 import { duracionDia, textoPlan } from "./motor"
 import type { Dia, Prescripcion } from "./tipos"
-import { Avance, Boton, C, Dato, Encabezado, Etiqueta, Linea, Nota, Pagina, Pildora, serif, Tarjeta } from "./ui"
+import { Avance, Boton, C, Dato, Encabezado, Etiqueta, Hoja, Linea, Nota, Pagina, Pildora, serif, Tarjeta } from "./ui"
 
 export function Hoy({ app, entrenar, salir }: { app: App; entrenar: (d: Dia) => void; salir: () => void }) {
   const rutina = app.rutina!, perfil = app.perfil!
@@ -82,7 +82,7 @@ export function Hoy({ app, entrenar, salir }: { app: App; entrenar: (d: Dia) => 
     </Tarjeta> : null}
     <VStack frame={{ height: 0 }} sheet={{
       isPresented: abierto != null, onChanged: (v) => { if (!v) abrir(null) },
-      content: <VStack>{abierto ? <HojaEjercicio cerrar={() => abrir(null)} app={app} plan={abierto} diaId={dia.id} programa={rutina.programa} /> : null}</VStack>,
+      content: <Hoja>{abierto ? <HojaEjercicio cerrar={() => abrir(null)} app={app} plan={abierto} diaId={dia.id} programa={rutina.programa} /> : null}</Hoja>,
     }} />
   </Pagina>
 }

@@ -5,7 +5,7 @@ import { ejercicio } from "./ejercicios"
 import { HojaEjercicio } from "./hoja_ejercicio"
 import { textoPlan, UNIDAD } from "./motor"
 import type { Dia, Prescripcion, Serie, Sesion } from "./tipos"
-import { Avance, Boton, C, Encabezado, Etiqueta, Nota, Pagina, Tarjeta } from "./ui"
+import { Avance, Boton, C, Encabezado, Etiqueta, Hoja, Nota, Pagina, Tarjeta } from "./ui"
 
 export function nuevaSesion(app: App, dia: Dia): Sesion {
   return {
@@ -162,7 +162,7 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
     <Etiqueta tam={10}>Se guarda solo mientras entrenas</Etiqueta>
     <VStack frame={{ height: 0 }} sheet={{
       isPresented: abierto != null, onChanged: (v) => { if (!v) abrir(null) },
-      content: <VStack>{abierto ? <HojaEjercicio cerrar={() => abrir(null)} app={app} plan={abierto} programa={app.rutina!.programa} /> : null}</VStack>,
+      content: <Hoja>{abierto ? <HojaEjercicio cerrar={() => abrir(null)} app={app} plan={abierto} programa={app.rutina!.programa} /> : null}</Hoja>,
     }} />
   </Pagina>
 }

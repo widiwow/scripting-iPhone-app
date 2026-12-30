@@ -1,6 +1,6 @@
 // Piezas visuales: papel crema, títulos con serifa y etiquetas de máquina de escribir
 import {
-  Button, Capsule, Chart, Circle, GeometryReader, HStack, Image, LineChart, RoundedRectangle, ScrollView, Spacer,
+  Button, Capsule, Chart, Circle, GeometryReader, HStack, Image, LineChart, Rectangle, RoundedRectangle, ScrollView, Spacer,
   Text, VirtualNode, VStack, ZStack,
 } from "scripting"
 
@@ -14,9 +14,22 @@ export const serif = (size: number) => ({ name: "Georgia", size })
 
 type Hijos = VirtualNode | null | undefined | (VirtualNode | null | undefined | (VirtualNode | null | undefined)[])[]
 
-export function Etiqueta({ children, tam = 11 }: { children: string; tam?: number }) {
-  return <Text font={tam} fontDesign="monospaced" fontWeight="medium" kerning={tam * 0.22}
-    foregroundStyle={C.oro} lineLimit={1} minScaleFactor={0.7}>{children.toUpperCase()}</Text>
+// En Scripting el texto hijo puede llegar como lista: se une antes de pasarlo a mayúsculas
+export function Etiqueta({ children, tam = 11 }: { children: string | string[]; tam?: number }) {
+  const texto = ([] as string[]).concat(children).join("").toUpperCase()
+  return <Text font={{ name: "Menlo-Regular", size: tam }} kerning={tam * 0.2}
+    foregroundStyle={C.oro} lineLimit={1} minScaleFactor={0.7}>{texto}</Text>
+}
+
+// Color crema hasta los bordes: también detrás de la hora y del borde inferior
+export const Papel = () => <Rectangle fill={C.fondo} ignoresSafeArea allowsHitTesting={false} />
+
+// Para el contenido de cada hoja: sin esto iOS usa su fondo, negro en modo oscuro
+export function Hoja({ children }: { children?: Hijos }) {
+  return <VStack spacing={0} frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+    background={<Papel />} presentationBackground={C.fondo} preferredColorScheme="light" tint={C.oro}>
+    {children as any}
+  </VStack>
 }
 
 export function Nota({ children, tam = 14, color = C.gris }: { children: string; tam?: number; color?: any }) {
@@ -173,11 +186,16 @@ export function GraficoLinea({ puntos, texto, alto, compacto }:
   </Chart>
 }
 
+// El margen de arriba y el pie quedan fuera del ScrollView: así el contenido se corta
+// en esos límites y no pasa por detrás de la hora ni de los botones.
 export function Pagina({ children, pie }: { children: Hijos; pie?: VirtualNode }) {
-  return <ScrollView background={C.fondo} scrollIndicator="hidden" scrollDismissesKeyboard="interactively"
-    safeAreaInset={pie ? { bottom: { spacing: 0, content: pie } } : undefined}>
-    <VStack alignment="leading" spacing={14} padding={{ horizontal: 20, top: 18, bottom: 28 }}>
-      {children as any}
-    </VStack>
-  </ScrollView>
+  return <VStack spacing={0} padding={{ top: 1 }} frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+    <ScrollView scrollIndicator="hidden" scrollDismissesKeyboard="interactively"
+      frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+      <VStack alignment="leading" spacing={14} padding={{ horizontal: 20, top: 17, bottom: 28 }}>
+        {children as any}
+      </VStack>
+    </ScrollView>
+    {pie ?? null}
+  </VStack>
 }

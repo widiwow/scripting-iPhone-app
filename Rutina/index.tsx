@@ -5,7 +5,7 @@ import { Bienvenida, PantallaPerfil } from "./perfil"
 import { Progreso } from "./progreso"
 import { Rutinas } from "./rutinas"
 import { nuevaSesion, PantallaSesion } from "./sesion"
-import { C } from "./ui"
+import { C, Papel } from "./ui"
 
 type Pestana = "hoy" | "rutinas" | "progreso" | "perfil"
 const PESTANAS: { id: Pestana; texto: string; icono: string }[] = [
@@ -42,9 +42,7 @@ function Raiz() {
   let vista
   if (!app.perfil || !app.rutina) vista = <Bienvenida app={app} salir={() => salir()} />
   else if (entrenando && app.actual) vista = <PantallaSesion app={app} volver={() => entrenar(false)} />
-  else vista = <VStack spacing={0} safeAreaInset={{
-    bottom: { spacing: 0, content: <VStack padding={{ horizontal: 16, top: 6, bottom: 4 }}><Barra valor={pestana} cambiar={ir} /></VStack> },
-  }}>
+  else vista = <VStack spacing={0}>
     {pestana === "hoy" ? <Hoy app={app} salir={() => salir()} entrenar={(dia) => {
       if (!app.actual) app.guardarActual(nuevaSesion(app, dia))
       entrenar(true)
@@ -52,9 +50,10 @@ function Raiz() {
       : pestana === "rutinas" ? <Rutinas app={app} />
       : pestana === "progreso" ? <Progreso app={app} />
       : <PantallaPerfil app={app} />}
+    <VStack padding={{ horizontal: 16, top: 6, bottom: 4 }}><Barra valor={pestana} cambiar={ir} /></VStack>
   </VStack>
 
-  return <ZStack background={C.fondo} preferredColorScheme="light" tint={C.oro}
+  return <ZStack background={<Papel />} preferredColorScheme="light" tint={C.oro}
     frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>{vista}</ZStack>
 }
 

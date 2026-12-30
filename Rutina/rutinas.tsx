@@ -5,7 +5,7 @@ import { OBJETIVOS, ejercicio } from "./ejercicios"
 import { HojaEjercicio } from "./hoja_ejercicio"
 import { duracionDia, generarRutina, Programa, programas, textoPlan } from "./motor"
 import type { Prescripcion } from "./tipos"
-import { Boton, C, Encabezado, Etiqueta, Linea, Nota, Pagina, Segmentos, serif, Tarjeta } from "./ui"
+import { Boton, C, Encabezado, Etiqueta, Hoja, Linea, Nota, Pagina, Segmentos, serif, Tarjeta } from "./ui"
 
 const TIPOS = { mio: "Mi equipo", maquina: "Multifuncional", ninguno: "Sin equipo" }
 
@@ -40,7 +40,7 @@ export function Rutinas({ app }: { app: App }) {
     })}
     <VStack frame={{ height: 0 }} sheet={{
       isPresented: abierto != null, onChanged: (v) => { if (!v) abrir(null) },
-      content: <VStack>{abierto ? <Detalle app={app} programa={abierto} cerrar={() => abrir(null)} /> : null}</VStack>,
+      content: <Hoja>{abierto ? <Detalle app={app} programa={abierto} cerrar={() => abrir(null)} /> : null}</Hoja>,
     }} />
   </Pagina>
 }
