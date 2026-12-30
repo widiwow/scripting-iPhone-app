@@ -23,7 +23,7 @@ export function parseSignatureHeader(header: string | null): { ts: string; v1: s
 /** Sandbox: firma `${ts}.${cuerpo}`, válida durante cinco minutos. */
 export async function verifySandboxSignature(secret: string, header: string | null, body: string, now = Date.now()): Promise<boolean> {
   const sig = parseSignatureHeader(header);
-  if (!secret || !sig || Math.abs(now / 1000 - Number(sig.ts)) > 300) return false;
+  if (!secret || !sig || !(Math.abs(now / 1000 - Number(sig.ts)) <= 300)) return false; // NaN también se rechaza
   return safeEqual(sig.v1, await hmacSha256Hex(secret, `${sig.ts}.${body}`));
 }
 
