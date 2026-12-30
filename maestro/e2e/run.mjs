@@ -26,20 +26,63 @@ const shot = (p, n) => p.waitForTimeout(350).then(() => p.screenshot({ path: `${
 async function login(p, email) { await id(p, 'go-sign-in').click(); await id(p, 'email').fill(email); await id(p, 'password').fill('Maestro.2026'); await id(p, 'submit').click(); }
 const step = async (name, fn) => { const t = Date.now(); try { await fn(); console.log(`✓ ${name} (${Date.now() - t} ms)`); } catch (e) { e.message = `${name}: ${e.message}`; throw e; } };
 
-async function signUp() {
-  const p = await open('registro'); const email = `e2e-${Date.now()}@maestro.test`;
-  await step('registro con confirmación de correo', async () => {
-    await id(p, 'go-sign-up').waitFor(); await shot(p, '01-bienvenida'); await id(p, 'go-sign-up').click(); await shot(p, '02-rol'); await id(p, 'role-client').click();
+async function signUp(role = 'client', first = 'Elena') {
+  const p = await open(`registro ${role}`); const email = `e2e-${role}-${Date.now()}@maestro.test`;
+  await step(`registro de ${role} con confirmación de correo`, async () => {
+    await id(p, 'go-sign-up').waitFor(); await shot(p, '01-bienvenida'); await id(p, 'go-sign-up').click(); await shot(p, '02-rol'); await id(p, `role-${role}`).click();
     await id(p, 'submit').click(); await text(p, 'Ingresa tu nombre').waitFor();
-    for (const [k, v] of [['first_name', 'Elena'], ['last_name', 'Paredes'], ['email', email], ['phone', '9 8765 4321'], ['password', 'Segura.2026']]) await id(p, k).fill(v);
+    for (const [k, v] of [['first_name', first], ['last_name', 'Paredes'], ['email', email], ['phone', '9 8765 4321'], ['password', 'Segura.2026']]) await id(p, k).fill(v);
     await p.getByRole('button', { name: /^Región/ }).click(); await p.getByRole('button', { name: 'Valparaíso', exact: true }).click();
     await p.getByRole('button', { name: /^Comuna/ }).click(); await p.getByRole('button', { name: 'Viña del Mar', exact: true }).click();
     await id(p, 'terms').click(); await shot(p, '03-registro'); await id(p, 'submit').click(); await id(p, 'code').waitFor();
     let code; for (let i = 0; i < 40 && !code; i++) { const l = await (await fetch(`${MAIL}/api/v1/search?query=to:${email}`)).json(); if (l.messages?.[0]) code = /\b\d{6}\b/.exec((await (await fetch(`${MAIL}/api/v1/message/${l.messages[0].ID}`)).json()).Text)?.[0]; else await p.waitForTimeout(150); }
-    await id(p, 'code').fill(code); await id(p, 'submit').click(); await text(p, 'Hola, Elena').waitFor();
-    await p.reload(); await text(p, 'Hola, Elena').waitFor(); // la sesión persiste
+    await id(p, 'code').fill(code); await id(p, 'submit').click(); await text(p, `Hola, ${first}`).waitFor();
+    await p.reload(); await text(p, `Hola, ${first}`).waitFor(); // la sesión persiste
   });
-  await p.context().close();
+  return p;
+}
+function newRut() { // cuerpo aleatorio con dígito verificador correcto
+  const body = String(10_000_000 + Math.floor(Math.random() * 14_000_000)); let sum = 0, f = 2;
+  for (const d of [...body].reverse()) { sum += d * f; f = f === 7 ? 2 : f + 1; }
+  const r = 11 - (sum % 11); return `${body}-${r === 11 ? 0 : r === 10 ? 'K' : r}`;
+}
+const PNG = { name: 'documento.png', mimeType: 'image/png', buffer: readFileSync('assets/favicon.png') };
+/** Alta de un profesional, revisión humana, contratación y disputa con reembolso parcial. */
+async function newProfessional() {
+  const first = `Tomás${String.fromCharCode(97 + (Date.now() % 26))}`;
+  const [p, a, c] = await Promise.all([signUp('professional', first), open('admin-revisión', { viewport: { width: 1100, height: 850 } }), open('cliente-disputa')]);
+  await Promise.all([login(a, 'admin@maestro.test').then(() => text(a, 'Administración').waitFor()), login(c, 'cliente2@maestro.test').then(() => text(c, 'Hola, Diego').waitFor())]);
+  let proUrl, bookingUrl;
+  await step('perfil profesional nuevo', async () => {
+    await p.goto(URL_ + '/pro/services'); await p.getByRole('button', { name: 'Electricidad', exact: true }).click(); await text(p, 'Exige credencial SEC').waitFor(); await shot(p, '30-sec-exigida');
+    await p.getByRole('button', { name: 'Pintura', exact: true }).click(); await p.getByRole('button', { name: 'Agregar', exact: true }).first().click(); await p.getByRole('button', { name: 'Guardar', exact: true }).click(); await p.getByRole('button', { name: 'Editar', exact: true }).waitFor();
+    await p.goto(URL_ + '/pro/profile'); await p.getByLabel('Descripción', { exact: true }).fill('Pintura interior con terminaciones cuidadas.'); await p.getByRole('switch', { name: 'Perfil publicado' }).click(); await id(p, 'save').click(); await p.waitForTimeout(600);
+  });
+  await step('documentos y aprobación humana', async () => {
+    await p.goto(URL_ + '/pro/verification'); await id(p, 'start-identity').click(); await id(p, 'rut').fill(newRut());
+    for (const l of ['Cédula, lado frontal', 'Cédula, reverso', 'Selfie sosteniendo tu cédula']) { const [f] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: `${l}: adjuntar` }).click()]); await f.setFiles(PNG); await p.getByRole('button', { name: `${l}: adjuntado` }).waitFor(); }
+    await shot(p, '31-identidad'); await p.getByRole('button', { name: 'Enviar a revisión' }).click(); await text(p, 'En revisión').waitFor(); await text(p, 'Nivel 2').waitFor(); // subir archivos no verifica
+    await a.goto(URL_ + '/admin/verifications'); await text(a, first).waitFor(); await shot(a, '32-admin-verificacion'); await a.getByRole('button', { name: 'Aprobar', exact: true }).first().click(); await id(a, 'dialog-confirm').click(); 
+    await p.getByText('Nivel 3: Identidad verificada').waitFor(); // llega en tiempo real, sin recargar
+    await p.goto(URL_ + '/work/profile'); await p.getByRole('button', { name: /^Ver mi perfil público/ }).click(); await p.waitForURL('**/professional/**'); proUrl = p.url();
+  });
+  await step('contratación del profesional nuevo', async () => {
+    const stamp = `Pintar pieza ${Date.now()}`;
+    await c.goto(proUrl); await id(c, 'ask-quote').click(); await c.getByRole('button', { name: /^Tipo de trabajo/ }).click(); await c.getByRole('button', { name: /^Pintura/ }).last().click();
+    await id(c, 'description').fill(stamp); await id(c, 'address').fill('Calle de Prueba 456'); await id(c, 'submit').click(); await text(c, 'Esperando presupuestos').waitFor();
+    await p.goto(URL_ + '/work/requests'); await text(p, stamp).click(); await id(p, 'write-quote').click(); await id(p, 'description').fill('Dos manos de látex'); await id(p, 'labor').fill('80000'); await id(p, 'hours').fill('6');
+    await p.getByRole('button', { name: /^Fecha estimada/ }).click(); await p.getByRole('button', { name: 'Mes siguiente' }).click(); await p.getByRole('button', { name: /^15 de/ }).click(); await id(p, 'submit').click(); await text(p, 'Presupuesto enviado').waitFor();
+    await id(c, 'accept-quote').click(); await id(c, 'dialog-confirm').click(); await id(c, 'action-pay').waitFor(); bookingUrl = c.url(); await id(c, 'action-pay').click(); await id(c, 'pay').click();
+    await id(c, 'simulate-rejected').click(); await c.waitForTimeout(500); await c.goto(bookingUrl); await id(c, 'action-pay').click(); await id(c, 'pay').click(); await id(c, 'simulate-approved').click(); await text(c, 'Pago confirmado').waitFor();
+    await p.goto(bookingUrl); await id(p, 'action-schedule').click(); await id(p, 'confirm-schedule').click(); await id(p, 'action-en_route').waitFor();
+  });
+  await step('disputa con evidencia y reembolso parcial', async () => {
+    await c.goto(bookingUrl); await id(c, 'action-dispute').click(); await c.getByRole('button', { name: /^Motivo/ }).click(); await c.getByRole('button', { name: 'No se presentó' }).click(); await id(c, 'description').fill('El profesional no llegó en la fecha acordada.');
+    const [f] = await Promise.all([c.waitForEvent('filechooser'), c.getByRole('button', { name: /^Agregar/ }).last().click()]); await f.setFiles(PNG); await c.waitForTimeout(300); await shot(c, '33-disputa'); await id(c, 'submit').click(); await text(c, 'Disputa abierta').waitFor();
+    await a.goto(URL_ + '/admin/disputes'); await id(a, 'resolve').click(); await a.getByRole('button', { name: 'Reembolso parcial', exact: true }).click(); await a.getByLabel(/^Monto a reembolsar/).fill('30000'); await a.getByLabel(/^Fundamento/).fill('Falta parcial acreditada por las partes.'); await shot(a, '34-resolver'); await id(a, 'confirm-resolve').click();
+    await a.waitForTimeout(600); await c.goto(bookingUrl); await text(c, '$30.000').waitFor(); await shot(c, '35-reembolso-parcial');
+  });
+  for (const x of [p, a, c]) await x.context().close();
 }
 async function journey() {
   const [c, p] = await Promise.all([open('cliente'), open('profesional')]);
@@ -85,7 +128,8 @@ async function tour(name, email, hello, routes, opts) {
   await p.context().close();
 }
 const PRO = '/professional/00000000-0000-4000-8000-000000000012';
-const jobs = [signUp(), journey(),
+const only = process.env.E2E_ONLY; // p. ej. E2E_ONLY=disputa
+const jobs = only === 'disputa' ? [newProfessional()] : [signUp().then((p) => p.context().close()), journey(), newProfessional(),
   tour('cliente-oscuro', 'cliente2@maestro.test', 'Hola, Diego', ['/client', '/client/search', '/client/bookings', '/client/messages', '/client/profile', '/map', '/favorites', '/payments', '/notifications', '/settings', '/account', '/phone', '/request/new', PRO, '/legal/privacy'], { colorScheme: 'dark' }),
   tour('pro', 'pro2@maestro.test', 'Hola, Patricia', ['/work', '/work/requests', '/work/jobs', '/work/profile', '/pro/profile', '/pro/services', '/pro/availability', '/pro/portfolio', '/pro/verification', '/payments']),
   tour('admin', 'admin@maestro.test', 'Administración', ['/admin', '/admin/users', '/admin/verifications', '/admin/bookings', '/admin/payments', '/admin/disputes', '/admin/reviews', '/admin/categories', '/admin/config', '/admin/audit'], { viewport: { width: 1100, height: 850 } })];

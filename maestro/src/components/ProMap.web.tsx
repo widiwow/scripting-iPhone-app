@@ -29,7 +29,7 @@ export function ProMap({ pins, center, selected, onSelect }: ProMapProps) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size.w > 0 ? <><Svg width={size.w} height={size.h} style={{ position: 'absolute' }}>{RINGS.map((r) => <Circle key={r} cx={size.w / 2} cy={size.h / 2} r={r * scale} stroke={colors.secondary} strokeOpacity={0.3} strokeDasharray="4 5" fill="none" />)}</Svg>
-        {RINGS.map((r) => <Text key={r} variant="caption" style={{ position: 'absolute', left: size.w / 2 + 4, top: size.h / 2 - r * scale - 17 }}>{r} km</Text>)}
+        {RINGS.map((r) => <Text key={r} variant="caption" style={{ position: 'absolute', left: size.w / 2 - r * scale * 0.71 - 34, top: size.h / 2 + r * scale * 0.71 - 2 }}>{r} km</Text>)}
         <View style={{ position: 'absolute', left: size.w / 2 - 7, top: size.h / 2 - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.surface }} />
         {spots.map(({ pin: p, x, y }) => { const on = p.id === selected;
           return <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.commune}: ${p.items.length} disponibles`} onPress={() => onSelect(p.id)} style={{ position: 'absolute', left: x - 50, top: y - 34, width: 100, alignItems: 'center' }}>

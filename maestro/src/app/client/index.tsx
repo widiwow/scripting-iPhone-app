@@ -51,7 +51,7 @@ export default function ClientHome() {
       {active.length > 0 ? <Section title="Contrataciones activas" action="Ver todas" onAction={() => router.navigate('/client/bookings')}>{active.slice(0, 2).map((b) => <BookingCard key={b.id} b={b} as="client" />)}</Section> : null}
       <Section title="Categorías">
         {catalog.isPending ? <Skeleton height={220} style={{ borderRadius: radius.lg }} /> : catalog.isError ? <EmptyState icon="cloud-off-outline" title="No pudimos cargar las categorías" body="Revisa tu conexión." action="Reintentar" onAction={() => void catalog.refetch()} />
-          : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{categories.map((c) => <Card key={c.id} label={c.name} onPress={() => toSearch({ category: c.id })} style={{ flexGrow: 1, flexBasis: '30%', minWidth: 100, alignItems: 'center', padding: space.md, gap: 6 }}>
+          : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{categories.map((c) => <Card key={c.id} label={c.name} onPress={() => toSearch({ category: c.id })} style={{ flexGrow: 1, flexBasis: '30%', minWidth: 100, alignItems: 'center', paddingVertical: space.md, paddingHorizontal: 4, gap: 6 }}>
             <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}><CategoryIcon name={c.icon} /></View><Text variant="label" center numberOfLines={2} style={{ minHeight: 34, fontSize: 11.5, lineHeight: 16 }}>{c.name}</Text></Card>)}</View>}
       </Section>
       <Shelf title="Recomendados para ti" filters={{ ...near, sort: 'relevance' }} />

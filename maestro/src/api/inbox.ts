@@ -53,7 +53,7 @@ export function useLiveUpdates() {
   useEffect(() => {
     if (!id) return;
     const channel = supabase.channel(`user:${id}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${id}` }, () => {
-      for (const key of ['notifications', 'conversations', 'requests', 'request', 'bookings', 'booking', 'dashboard', 'verification']) void qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['notifications', 'conversations', 'requests', 'request', 'bookings', 'booking', 'dashboard', 'verification', 'professional', 'payments']) void qc.invalidateQueries({ queryKey: [key] });
     }).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [id, qc]);

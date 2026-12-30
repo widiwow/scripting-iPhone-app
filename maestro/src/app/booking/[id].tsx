@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { settle, useAdvance, useBooking, type Terms } from '@/api/work';
 import { PhotoStrip, PriceBreakdown, SandboxNotice } from '@/components/cards';
 import { ask, Badge, Button, Card, DateField, EmptyState, ErrorState, Icon, Line, Notice, Row, Screen, Section, Sheet, SkeletonList, Text } from '@/components/ui';
-import { actionLabel, bookingActions, bookingStatus, bookingStep, bookingSteps, disputeReasons, settlementStatus, type BookingAction } from '@/lib/domain';
+import { actionLabel, bookingActions, bookingStatus, bookingStep, bookingSteps, disputeReasons, isClosed, settlementStatus, type BookingAction } from '@/lib/domain';
 import { longDate, money, shortDate, time, toDay } from '@/lib/format';
 import { useUser } from '@/store/session';
 import { space, useTheme } from '@/theme';
@@ -58,7 +58,7 @@ export default function BookingScreen() {
       <Card style={{ gap: space.xs }}>
         {role === 'client' ? <Row icon="account-hard-hat-outline" title={b.professional_name} subtitle="Ver perfil" onPress={() => router.push({ pathname: '/professional/[id]', params: { id: b.professional_id } })} /> : <Row icon="account-outline" title={b.client_name} subtitle="Cliente" />}
         <Row icon="calendar-blank-outline" title={longDate(b.scheduled_date)} subtitle={['payment_pending', 'payment_confirmed'].includes(b.status) ? 'Fecha estimada, por confirmar' : 'Fecha de la visita'} />
-        <Row icon="map-marker-outline" title={site.request_addresses?.address_line ?? site.communes.name} subtitle={site.request_addresses ? site.communes.name : isPro ? 'La dirección se muestra con el pago confirmado' : null} />
+        <Row icon="map-marker-outline" title={site.request_addresses?.address_line ?? site.communes.name} subtitle={site.request_addresses ? site.communes.name : isPro ? (isClosed(b.status) ? 'La dirección ya no está disponible: el trabajo está cerrado' : 'La dirección se muestra con el pago confirmado') : null} />
         {role && b.conversations ? <Row testID="open-chat" icon="message-outline" title="Conversación" subtitle="Coordina los detalles por aquí" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: b.conversations!.id } })} /> : null}
         {paid && role === 'client' ? <Row icon="receipt-text-outline" title="Comprobante" subtitle={`${money(paid.amount)} · ${longDate(paid.approved_at ?? paid.created_at)}`} onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: paid.id } })} /> : null}</Card>
       {b.disputes ? <Section title="Disputa"><Card><Badge label={b.disputes.status === 'open' ? 'En revisión' : 'Resuelta'} tone={b.disputes.status === 'open' ? 'danger' : 'success'} /><Text variant="strong">{disputeReasons[b.disputes.reason]}</Text><Text>{b.disputes.description}</Text><PhotoStrip bucket="disputes" paths={b.disputes.dispute_photos.map((p) => p.path)} />{b.disputes.resolution_note ? <Notice tone="success" icon="gavel">{b.disputes.resolution_note}{b.disputes.refund_amount ? ` Reembolso: ${money(b.disputes.refund_amount)}.` : ''}</Notice> : null}</Card></Section> : null}

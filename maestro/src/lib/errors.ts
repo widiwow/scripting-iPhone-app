@@ -8,6 +8,8 @@ const known: [RegExp, string][] = [
   [/rate limit|too many|security purposes/i, 'Demasiados intentos. Espera un momento e inténtalo de nuevo.'],
   [/failed to fetch|network request failed|fetch failed/i, 'Sin conexión. Revisa tu internet e inténtalo de nuevo.'],
   [/unsupported phone provider|sms|phone provider/i, 'La verificación por SMS aún no está habilitada.'],
+  [/identity_rut_unique/i, 'Ese RUT ya está verificado en otra cuenta. Rechaza la solicitud o revisa ambas cuentas.'],
+  [/duplicate key/i, 'Ese registro ya existe.'],
   [/violates check constraint|invalid input|out of range/i, 'Revisa los datos ingresados.'],
   [/permission denied|row-level security/i, 'No tienes permiso para realizar esta acción.'],
   [/jwt/i, 'Tu sesión expiró. Vuelve a ingresar.'],
