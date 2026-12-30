@@ -28,7 +28,7 @@ function Filas({ filas, max, conDato = grande }: { filas: Fila[]; max: number; c
   </VStack>
 }
 
-const delPlan = (dia: Dia): Fila[] => dia.ejercicios.map((p) => ({ id: p.ejercicioId, dato: textoPlan(p) }))
+const delPlan = (dia: Dia): Fila[] => dia.ejercicios.map((p) => ({ id: p.ejercicioId, dato: textoPlan(p).replace("por lado", "c/lado") }))
 
 // Lo logrado hoy: la mejor serie de cada ejercicio
 const logrado = (s: Sesion): Fila[] => s.ejercicios.flatMap(({ plan }) => {
@@ -107,16 +107,15 @@ function Vista() {
   const hayGrafico = porSerie ? sesiones.length > 0 : true
   return <VStack alignment="leading" spacing={10}>
     {cabecera}
-    {listaDe(deHoy || hecha ? 4 : 3)}
+    {/* Sin gráfico todavía, ese espacio muestra la rutina completa */}
+    {listaDe((deHoy || hecha ? 4 : 3) + (hayGrafico ? 0 : 3))}
     <Divider />
     <HStack alignment="top" spacing={10}>{peso}{marca(0) ?? avanceSemana}{marca(1) ?? (marca(0) ? avanceSemana : null)}</HStack>
-    <Etiqueta tam={9}>{porSerie ? "Series por semana" : "Evolución del peso"}</Etiqueta>
+    {hayGrafico ? <Etiqueta tam={9}>{porSerie ? "Series por semana" : "Evolución del peso"}</Etiqueta> : null}
     {hayGrafico
       ? <GraficoLinea compacto puntos={puntos} texto={(v) => (porSerie ? String(v) : `${num(v)} kg`)} />
-      : <VStack alignment="leading">
-        <Text font={12} foregroundStyle={C.gris}>Tu gráfico aparece con el primer entrenamiento.</Text>
-        <Spacer />
-      </VStack>}
+      : <Text font={11} foregroundStyle={C.gris} lineLimit={1} minScaleFactor={0.8}>Tu gráfico aparece con el primer entrenamiento.</Text>}
+    {hayGrafico ? null : <Spacer />}
   </VStack>
 }
 
