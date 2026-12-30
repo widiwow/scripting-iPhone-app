@@ -25,7 +25,9 @@ export function medidas(b: Borrador) {
 
 type Props = { b: Borrador; cambiar: (b: Borrador) => void }
 const con = ({ b, cambiar }: Props) => (p: Partial<Perfil>) => cambiar({ ...b, perfil: { ...b.perfil, ...p } })
-const alternar = <T,>(lista: T[], v: T) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v])
+function alternar<T>(lista: T[], v: T): T[] {
+  return lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]
+}
 
 export function Entrada({ titulo, valor, cambiar, ejemplo, numero }:
   { titulo: string; valor: string; cambiar: (t: string) => void; ejemplo: string; numero?: boolean }) {

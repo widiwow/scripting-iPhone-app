@@ -2,7 +2,10 @@
 import { ejercicio } from "./ejercicios"
 import type { Dia, Perfil, RegistroPeso, Rutina, Serie, Sesion } from "./tipos"
 
-const leer = <T>(clave: string, defecto: T): T => Storage.get<T>(clave) ?? defecto
+// "function" y no flecha: Scripting compila los .ts como TSX y ahí "<T>(" se lee como etiqueta
+function leer<T>(clave: string, defecto: T): T {
+  return Storage.get<T>(clave) ?? defecto
+}
 
 export const datos = {
   perfil: () => leer<Perfil | null>("perfil", null),
