@@ -2,9 +2,10 @@
 // y recordatorio de los días de entrenamiento
 import { LiveActivity, Notification } from "scripting"
 import { datos, desdeLunes } from "./datos"
-import { ActividadDescanso, NOMBRE } from "./live_activity"
-import type { EstadoDescanso } from "./live_activity"
+import { ActividadEntreno, NOMBRE } from "./live_activity"
+import type { EstadoTarjeta } from "./live_activity"
 import { duracionDia } from "./motor"
+import type { Descanso } from "./tipos"
 
 const DESCANSO = "rutina-descanso", RECORDATORIO = "rutina-recordatorio"
 const icono = (systemImage: string) => ({ systemImage, color: "#D9A35A" as const })
@@ -75,49 +76,52 @@ async function limpiarDescanso() {
   await programarRecordatorios()
 }
 
-const nada: EstadoDescanso = { desde: 0, hasta: 1, nombre: "", detalle: "" }
+export const quitarAvisoDescanso = () => enFila(limpiarDescanso)
 
-// Las cuentas siguen en pantalla aunque se cierre la app: se buscan por nombre
-async function cuentas() {
+// Devuelve false si iOS no dejó programar el aviso (notificaciones desactivadas)
+export const avisarDescanso = (d: Descanso, sigue: EstadoTarjeta) => enFila(async () => {
+  await limpiarDescanso()
+  const segundos = Math.round((d.hasta - Date.now()) / 1000)
+  if (segundos < 1) return true
+  return await Notification.schedule({
+    title: "Terminó el descanso",
+    body: `${sigue.nombre} · ${sigue.detalle}`,
+    threadIdentifier: DESCANSO,
+    iconImageData: icono("timer"),
+    interruptionLevel: "timeSensitive",
+    trigger: new TimeIntervalNotificationTrigger({ timeInterval: segundos, repeats: false }),
+    // Solo trae Scripting al frente: el entrenamiento sigue abierto ahí
+    tapAction: { type: "openURL", url: "scripting://" },
+  })
+})
+
+// ── Tarjeta en la pantalla bloqueada ──────────────────
+const vacia: EstadoTarjeta = { etiqueta: "", nombre: "", detalle: "", desde: 0, hasta: 0, serie: null }
+
+// La tarjeta sigue en pantalla aunque se cierre la app: se busca por nombre
+async function tarjetas() {
   const lista: any[] = []
   for (const id of await LiveActivity.getAllActivitiesIds()) {
-    const a = await Promise.resolve(LiveActivity.from<EstadoDescanso>(id, NOMBRE)).catch(() => null)
+    const a = await Promise.resolve(LiveActivity.from<EstadoTarjeta>(id, NOMBRE)).catch(() => null)
     if (a) lista.push(a)
   }
   return lista
 }
 
 export const quitarCuenta = () => enFilaCuenta(async () => {
-  for (const a of await cuentas()) await a.end(nada, { dismissTimeInterval: 0 })
+  for (const a of await tarjetas()) await a.end(vacia, { dismissTimeInterval: 0 })
 })
 
-const mostrarCuenta = (estado: EstadoDescanso) => enFilaCuenta(async () => {
+// Actualiza la tarjeta que ya está; si no hay, la crea (solo se puede con la app abierta)
+export const mostrarCuenta = (estado: EstadoTarjeta) => enFilaCuenta(async () => {
   if (!(await LiveActivity.areActivitiesEnabled())) return
-  for (const a of await cuentas()) await a.end(nada, { dismissTimeInterval: 0 })
-  if (estado.hasta > Date.now()) await ActividadDescanso().start(estado, { staleDate: estado.hasta })
+  let lista = false
+  for (const a of await tarjetas()) {
+    const fase = await a.getActivityState()
+    if (!lista && (fase === "active" || fase === "stale")) {
+      await a.update(estado)
+      lista = true
+    } else await a.end(vacia, { dismissTimeInterval: 0 })
+  }
+  if (!lista) await ActividadEntreno().start(estado)
 })
-
-export function cancelarDescanso() {
-  enFila(limpiarDescanso)
-  quitarCuenta()
-}
-
-// Devuelve false si iOS no dejó programar el aviso (notificaciones desactivadas)
-export function avisarDescanso(estado: EstadoDescanso) {
-  mostrarCuenta(estado)
-  return enFila(async () => {
-    await limpiarDescanso()
-    const segundos = Math.round((estado.hasta - Date.now()) / 1000)
-    if (segundos < 1) return true
-    return await Notification.schedule({
-      title: "Terminó el descanso",
-      body: [estado.nombre, estado.detalle].filter(Boolean).join(" · "),
-      threadIdentifier: DESCANSO,
-      iconImageData: icono("timer"),
-      interruptionLevel: "timeSensitive",
-      trigger: new TimeIntervalNotificationTrigger({ timeInterval: segundos, repeats: false }),
-      // Solo trae Scripting al frente: el entrenamiento sigue abierto ahí
-      tapAction: { type: "openURL", url: "scripting://" },
-    })
-  })
-}

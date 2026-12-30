@@ -84,6 +84,7 @@ export type Sesion = {
   fecha: string           // AAAA-MM-DD
   diaId: string
   nombre: string
+  ultimo?: number         // posición del último ejercicio marcado
   inicio: number
   fin: number | null
   ejercicios: { plan: Prescripcion; series: Serie[] }[]

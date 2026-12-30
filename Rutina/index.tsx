@@ -1,5 +1,6 @@
-import { Button, Capsule, HStack, Image, Navigation, RoundedRectangle, Script, Text, useState, VStack, Widget, ZStack } from "scripting"
+import { AppEvents, Button, Capsule, HStack, Image, Navigation, RoundedRectangle, Script, Text, useEffect, useState, VStack, Widget, ZStack } from "scripting"
 import { useApp } from "./app"
+import "./app_intents"
 import { quitarCuenta } from "./avisos"
 import { datos } from "./datos"
 import { Hoy } from "./hoy"
@@ -41,6 +42,12 @@ function Raiz() {
   const [pestana, ir] = useState<Pestana>("hoy")
   const [entrenando, entrenar] = useState(false)
 
+  useEffect(() => {
+    const alVolver = (fase: string) => { if (fase === "active") app.recargar() }
+    AppEvents.scenePhase.addListener(alVolver)
+    return () => AppEvents.scenePhase.removeListener(alVolver)
+  }, [])
+
   let vista
   if (!app.perfil || !app.rutina) vista = <Bienvenida app={app} salir={() => salir()} />
   else if (entrenando && app.actual) vista = <PantallaSesion app={app} volver={() => entrenar(false)} />
@@ -60,8 +67,8 @@ function Raiz() {
 }
 
 async function main() {
-  // Si la app se cerró durante un descanso que ya terminó, quita su cuenta regresiva
-  if ((datos.descanso()?.hasta ?? 0) < Date.now()) quitarCuenta()
+  // Sin entrenamiento en curso no debe quedar una tarjeta en la pantalla bloqueada
+  if (!datos.actual()) quitarCuenta()
   await Navigation.present({ element: <Raiz />, modalPresentationStyle: "fullScreen" })
   Widget.reloadAll()
   Script.exit()

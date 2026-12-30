@@ -9,7 +9,7 @@ A workout app and widget for [Scripting](https://scripting.fun) (iPhone). The in
 - Looks up your multi-gym model online, detects its stations and builds the routine with them
 - Uses your weight, height, experience, training days and session length to pick exercises and starting loads
 - Logs weight and reps for every set, with a rest timer that also notifies you when the phone is locked; suggests the next load (double progression)
-- Live Activity with the rest countdown on the lock screen and Dynamic Island
+- Live Activity on the lock screen and Dynamic Island: next set, rest countdown and a button to log the set without unlocking
 - Optional weekly reminder on your training days, with the workout due
 - Charts for body weight, estimated 1RM per exercise and weekly sets
 - Widgets: medium (today's routine and latest progress) and large (adds a progress chart)

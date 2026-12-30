@@ -1,8 +1,9 @@
 import { Button, HStack, Image, RoundedRectangle, Spacer, Text, TextField, TimerIntervalLabel, useEffect, useState, VStack } from "scripting"
 import { App, lugar } from "./app"
-import { avisarDescanso, cancelarDescanso, quitarCuenta } from "./avisos"
+import { avisarDescanso, quitarAvisoDescanso, quitarCuenta } from "./avisos"
 import { clave, datos, leerNumero, marcas, num, seriesHechas, textoSerie, ultimasSeries, valorSerie, volumen } from "./datos"
 import { ejercicio } from "./ejercicios"
+import { descansoTras, marcarSerie, refrescarTarjeta, tarjetaDe } from "./entreno"
 import { HojaEjercicio } from "./hoja_ejercicio"
 import { textoPlan, UNIDAD } from "./motor"
 import type { Descanso, Dia, Prescripcion, Serie, Sesion } from "./tipos"
@@ -40,57 +41,53 @@ function Campo({ valor, unidad, cambiar, decimal }:
   </HStack>
 }
 
-// Lo que toca después del descanso: "Press de banca con barra", "Serie 2 de 3 · 20 kg"
-function siguiente(s: Sesion, ie: number) {
-  const orden = [s.ejercicios[ie], ...s.ejercicios.slice(ie + 1), ...s.ejercicios.slice(0, ie)]
-  const e = orden.find((q) => q.series.some((x) => !x.hecha))
-  if (!e) return { nombre: "Ya puedes terminar", detalle: "" }
-  const x = ejercicio(e.plan.ejercicioId)
-  const is = e.series.findIndex((q) => !q.hecha)
-  return {
-    nombre: x.nombre,
-    detalle: `Serie ${is + 1} de ${e.series.length}${x.modo === "peso" ? ` · ${num(e.series[is].kg)} kg` : ""}`,
-  }
-}
-
 let avisoFallo = false // para explicarlo una sola vez
 
 export function PantallaSesion({ app, volver }: { app: App; volver: () => void }) {
   const s = app.actual!
   // Se guarda para seguir contando si sales del entrenamiento o se cierra la app
-  const [descanso, setDescanso] = useState<Descanso | null>(() => {
+  const vigente = () => {
     const d = datos.descanso()
     return d && d.hasta > Date.now() ? d : null
-  })
+  }
+  const [descanso, setDescanso] = useState<Descanso | null>(vigente)
   const ponerDescanso = (d: Descanso | null) => {
     datos.guardarDescanso(d)
     setDescanso(d)
   }
   const cortarDescanso = () => {
     ponerDescanso(null)
-    cancelarDescanso()
+    quitarAvisoDescanso()
   }
   const [abierto, abrir] = useState<Prescripcion | null>(null)
   const total = s.ejercicios.reduce((t, e) => t + e.series.length, 0)
   const hechas = seriesHechas(s)
 
   useEffect(() => {
-    // Al volver con el descanso ya vencido, quita su cuenta regresiva
-    if (!descanso) quitarCuenta()
-  }, [])
-
-  useEffect(() => {
     if (!descanso) return
     const id = setTimeout(() => {
-      HapticFeedback.heavyImpact()
-      ponerDescanso(null)
-      quitarCuenta()
+      // Desde la pantalla bloqueada pudo empezar otro descanso
+      const otro = vigente()
+      if (!otro) HapticFeedback.heavyImpact()
+      setDescanso(otro)
     }, Math.max(0, descanso.hasta - Date.now()))
     return () => clearTimeout(id)
   }, [descanso])
 
-  const editar = (ie: number, cambio: (series: Serie[]) => Serie[]) =>
-    app.guardarActual({ ...s, ejercicios: s.ejercicios.map((e, i) => (i === ie ? { ...e, series: cambio(e.series) } : e)) })
+  // Al volver a la app: lo marcado en la pantalla bloqueada ya se recargó
+  useEffect(() => setDescanso(vigente()), [app.actual])
+
+  // La tarjeta de la pantalla bloqueada sigue cada cambio, sin ir letra por letra
+  useEffect(() => {
+    const id = setTimeout(refrescarTarjeta, 300)
+    return () => clearTimeout(id)
+  }, [app.actual, descanso])
+
+  // Siempre parte de lo guardado: la pantalla bloqueada pudo haber marcado una serie
+  const editar = (ie: number, cambio: (series: Serie[]) => Serie[]) => {
+    const base = datos.actual() ?? s
+    app.guardarActual({ ...base, ejercicios: base.ejercicios.map((e, i) => (i === ie ? { ...e, series: cambio(e.series) } : e)) })
+  }
 
   const ajustar = (ie: number, is: number, campo: "kg" | "reps", v: number) =>
     editar(ie, (series) => series.map((q, i) => {
@@ -100,18 +97,14 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
     }))
 
   const marcar = (ie: number, is: number) => {
-    const { plan, series } = s.ejercicios[ie]
-    const lista = !series[is].hecha
-    const nueva: Sesion = {
-      ...s, ejercicios: s.ejercicios.map((e, i) => i !== ie ? e
-        : { ...e, series: e.series.map((x, j) => (j === is ? { ...x, hecha: lista } : x)) }),
-    }
-    app.guardarActual(nueva)
+    const hecha = !s.ejercicios[ie].series[is].hecha
+    const nueva = marcarSerie(datos.actual() ?? s, ie, is, hecha)
+    const d = hecha ? descansoTras(nueva, ie) : null
     HapticFeedback.mediumImpact()
-    if (!lista || plan.descanso === 0 || hechas + 1 >= total) return cortarDescanso()
-    const desde = Date.now(), hasta = desde + plan.descanso * 1000
-    ponerDescanso({ desde, hasta })
-    avisarDescanso({ desde, hasta, ...siguiente(nueva, ie) }).then((ok) => {
+    ponerDescanso(d)
+    app.guardarActual(nueva)
+    if (!d) return void quitarAvisoDescanso()
+    avisarDescanso(d, tarjetaDe(nueva, d)).then((ok) => {
       if (ok || avisoFallo) return
       avisoFallo = true
       Dialog.alert({
@@ -125,6 +118,7 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
     if (hechas === 0) {
       if (await Dialog.confirm({ title: "¿Descartar entrenamiento?", message: "No marcaste ninguna serie.", confirmLabel: "Descartar", cancelLabel: "Seguir" })) {
         cortarDescanso()
+        quitarCuenta()
         app.guardarActual(null)
         volver()
       }
@@ -141,6 +135,7 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
     const min = Math.max(1, Math.round((Date.now() - s.inicio) / 60000))
     const kilos = volumen(s)
     cortarDescanso()
+    quitarCuenta()
     app.terminar({ ...s, fin: Date.now() })
     volver()
     await Dialog.alert({

@@ -89,6 +89,10 @@ export function useApp() {
       return sugerir(plan, previas?.series ?? null, { ...perfil!, objetivo: rutina?.objetivo ?? perfil!.objetivo }, kg)
     },
 
+    // El botón de la pantalla bloqueada puede haber avanzado el entrenamiento
+    recargar() {
+      setActual(datos.actual())
+    },
     guardarActual(s: Sesion | null) {
       datos.guardarActual(s)
       setActual(s)
