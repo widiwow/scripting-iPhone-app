@@ -86,7 +86,7 @@ export function Bienvenida({ app, salir }: { app: App; salir: () => void }) {
   </HStack>}>
     <Encabezado etiqueta={`Paso ${paso + 1} de ${PASOS.length}`} titulo={PASOS[paso].titulo} texto={PASOS[paso].texto}
       icono="xmark" accion={salir} />
-    <Avance valor={(paso + 1) / PASOS.length} alto={6} />
+    <Avance valor={(paso + 1) / PASOS.length} />
     <Seccion b={b} cambiar={cambiar} />
   </Pagina>
 }

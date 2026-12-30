@@ -1,6 +1,6 @@
 // Piezas visuales: papel crema, títulos con serifa y etiquetas de máquina de escribir
 import {
-  Button, Capsule, Chart, Circle, GeometryReader, HStack, Image, LineChart, Rectangle, RoundedRectangle, ScrollView, Spacer,
+  Button, Capsule, Chart, Circle, HStack, Image, LineChart, ProgressView, Rectangle, RoundedRectangle, ScrollView, Spacer,
   Text, VirtualNode, VStack, ZStack,
 } from "scripting"
 
@@ -129,14 +129,8 @@ export function Pildora({ texto, activa, accion }: { texto: string; activa: bool
   </Button>
 }
 
-export function Avance({ valor, alto = 9 }: { valor: number; alto?: number }) {
-  const v = Math.max(0, Math.min(1, valor))
-  return <GeometryReader frame={{ height: alto }}>
-    {(g) => <ZStack alignment="leading">
-      <Capsule fill={C.riel} frame={{ width: g.size.width, height: alto }} />
-      {v > 0 ? <Capsule fill={C.barra} frame={{ width: Math.max(alto, g.size.width * v), height: alto }} /> : null}
-    </ZStack>}
-  </GeometryReader>
+export function Avance({ valor }: { valor: number }) {
+  return <ProgressView value={Math.max(0, Math.min(1, valor))} total={1} progressViewStyle="linear" tint={C.barra} />
 }
 
 export function Dato({ etiqueta, valor, detalle, color = C.tinta }:

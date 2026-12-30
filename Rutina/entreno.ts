@@ -27,6 +27,36 @@ export function marcarSerie(s: Sesion, ie: number, is: number, hecha: boolean): 
   }
 }
 
+// ── Del botón a la app abierta ────────────────────────
+// La app abierta puede no ver lo que otro proceso guardó en Storage, así que
+// el botón deja una copia en un archivo y la app la trae a su Storage.
+const archivo = () => FileManager.appGroupDocumentsDirectory + "/rutina_avance.json"
+let visto = Date.now()
+
+function publicarAvance(sesion: Sesion, descanso: Descanso | null) {
+  visto = Date.now()
+  try {
+    FileManager.writeAsStringSync(archivo(), JSON.stringify({ momento: visto, sesion, descanso }))
+  } catch (e) {
+    console.error("No pude avisar a la app: " + String(e))
+  }
+}
+
+export function traerAvance() {
+  try {
+    if (!FileManager.existsSync(archivo())) return
+    const a = JSON.parse(FileManager.readAsStringSync(archivo())) as { momento: number; sesion: Sesion; descanso: Descanso | null }
+    if (a.momento <= visto) return
+    visto = a.momento
+    // Un entrenamiento que ya se guardó o descartó no vuelve
+    if (datos.actual()?.id !== a.sesion.id) return
+    datos.guardarActual(a.sesion)
+    datos.guardarDescanso(a.descanso)
+  } catch (e) {
+    console.error("No pude leer el avance: " + String(e))
+  }
+}
+
 // Descanso que corresponde después de marcar una serie del ejercicio
 export function descansoTras(s: Sesion, ie: number): Descanso | null {
   const segundos = s.ejercicios[ie].plan.descanso
@@ -52,6 +82,7 @@ export function tarjetaDe(s: Sesion, d: Descanso | null): EstadoTarjeta {
 
 // Vuelve a dibujar la tarjeta con lo último guardado
 export function refrescarTarjeta() {
+  traerAvance()
   const s = datos.actual()
   return s ? mostrarCuenta(tarjetaDe(s, datos.descanso())) : Promise.resolve(null)
 }
@@ -66,6 +97,7 @@ export async function marcarDesdeTarjeta(serie: { sesion: string; ejercicio: str
   const d = descansoTras(nueva, ie)
   datos.guardarActual(nueva)
   datos.guardarDescanso(d)
+  publicarAvance(nueva, d)
   await refrescarTarjeta()
   if (d) await avisarDescanso(d, tarjetaDe(nueva, d))
   else await quitarAvisoDescanso()

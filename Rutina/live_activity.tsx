@@ -34,7 +34,7 @@ function Barra({ s }: { s: EstadoTarjeta }) {
 function SerieLista({ s }: { s: EstadoTarjeta }) {
   if (!s.serie) return <EmptyView />
   return <Button buttonStyle="plain" intent={SerieListaIntent(s.serie)}>
-    <HStack spacing={8} frame={{ maxWidth: "infinity", height: 38 }} background={<Capsule fill={C.cafe} />}>
+    <HStack spacing={8} frame={{ maxWidth: "infinity", minHeight: 38 }} background={<Capsule fill={C.cafe} />}>
       <Image systemName="checkmark" font={13} foregroundStyle="#FFFFFF" />
       <Text font={15} fontWeight="medium" foregroundStyle="#FFFFFF">Serie lista</Text>
     </HStack>

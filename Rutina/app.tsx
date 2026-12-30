@@ -3,6 +3,7 @@ import { useState, Widget } from "scripting"
 import { actualizarRecordatorios } from "./avisos"
 import { datos } from "./datos"
 import { EJERCICIOS, ejercicio } from "./ejercicios"
+import { traerAvance } from "./entreno"
 import { generarRutina, prescribir, programaRecomendado, sugerirSegun } from "./motor"
 import type { Dia, Perfil, Recordatorio, Sesion } from "./tipos"
 
@@ -88,7 +89,9 @@ export function useApp() {
 
     // El botón de la pantalla bloqueada puede haber avanzado el entrenamiento
     recargar() {
-      setActual(datos.actual())
+      traerAvance()
+      const s = datos.actual()
+      if (JSON.stringify(s) !== JSON.stringify(actual)) setActual(s)
     },
     guardarActual(s: Sesion | null) {
       datos.guardarActual(s)

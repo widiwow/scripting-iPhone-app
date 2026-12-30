@@ -42,10 +42,16 @@ function Raiz() {
   const [entrenando, entrenar] = useState(false)
 
   useEffect(() => {
+    if (!app.actual) return
+    // Lo marcado en la pantalla bloqueada aparece aquí al volver, o en un segundo si ya estaba abierta
     const alVolver = (fase: string) => { if (fase === "active") app.recargar() }
+    const id = setInterval(app.recargar, 1000)
     AppEvents.scenePhase.addListener(alVolver)
-    return () => AppEvents.scenePhase.removeListener(alVolver)
-  }, [])
+    return () => {
+      clearInterval(id)
+      AppEvents.scenePhase.removeListener(alVolver)
+    }
+  }, [app.actual])
 
   let vista
   if (!app.perfil || !app.rutina) vista = <Bienvenida app={app} salir={() => salir()} />

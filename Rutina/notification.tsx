@@ -13,7 +13,7 @@ function Detalle() {
   }
   const filas = dia?.ejercicios ?? []
   return <VStack alignment="leading" spacing={9} padding={18} background={C.fondo}
-    frame={{ maxWidth: "infinity", height: 106 + filas.length * 36, alignment: "topLeading" }}>
+    frame={{ maxWidth: "infinity", height: 82 + filas.length * 35, alignment: "topLeading" }}>
     <Etiqueta tam={10}>{dia?.etiqueta ?? "Rutina"}</Etiqueta>
     <Text font={serif(24)} foregroundStyle={C.tinta} lineLimit={1} minScaleFactor={0.7}>{dia?.nombre ?? contenido?.title ?? ""}</Text>
     {filas.map((f) => <VStack key={f.nombre} spacing={9}>

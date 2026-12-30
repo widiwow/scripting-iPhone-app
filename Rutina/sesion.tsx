@@ -3,7 +3,7 @@ import { App, lugar } from "./app"
 import { avisarDescanso, quitarAvisoDescanso, quitarCuenta } from "./avisos"
 import { clave, datos, leerNumero, marcas, num, seriesHechas, textoSerie, ultimasSeries, valorSerie, volumen } from "./datos"
 import { ejercicio } from "./ejercicios"
-import { descansoTras, marcarSerie, refrescarTarjeta, tarjetaDe } from "./entreno"
+import { descansoTras, marcarSerie, refrescarTarjeta, tarjetaDe, traerAvance } from "./entreno"
 import { HojaEjercicio } from "./hoja_ejercicio"
 import { textoPlan, UNIDAD } from "./motor"
 import type { Descanso, Dia, Prescripcion, Serie, Sesion } from "./tipos"
@@ -47,6 +47,7 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
   const s = app.actual!
   // Se guarda para seguir contando si sales del entrenamiento o se cierra la app
   const vigente = () => {
+    traerAvance()
     const d = datos.descanso()
     return d && d.hasta > Date.now() ? d : null
   }
@@ -84,8 +85,12 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
   }, [app.actual, descanso])
 
   // Siempre parte de lo guardado: la pantalla bloqueada pudo haber marcado una serie
+  const alDia = () => {
+    traerAvance()
+    return datos.actual() ?? s
+  }
   const editar = (ie: number, cambio: (series: Serie[]) => Serie[]) => {
-    const base = datos.actual() ?? s
+    const base = alDia()
     app.guardarActual({ ...base, ejercicios: base.ejercicios.map((e, i) => (i === ie ? { ...e, series: cambio(e.series) } : e)) })
   }
 
@@ -98,7 +103,7 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
 
   const marcar = (ie: number, is: number) => {
     const hecha = !s.ejercicios[ie].series[is].hecha
-    const nueva = marcarSerie(datos.actual() ?? s, ie, is, hecha)
+    const nueva = marcarSerie(alDia(), ie, is, hecha)
     const d = hecha ? descansoTras(nueva, ie) : null
     HapticFeedback.mediumImpact()
     ponerDescanso(d)
