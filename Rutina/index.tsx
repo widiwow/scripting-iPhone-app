@@ -1,7 +1,6 @@
 import { AppEvents, Button, Capsule, HStack, Image, Navigation, RoundedRectangle, Script, Text, useEffect, useState, VStack, Widget, ZStack } from "scripting"
 import { useApp } from "./app"
-import "./app_intents"
-import { quitarCuenta } from "./avisos"
+import { actualizarRecordatorios, quitarCuenta } from "./avisos"
 import { datos } from "./datos"
 import { Hoy } from "./hoy"
 import { Bienvenida, PantallaPerfil } from "./perfil"
@@ -69,6 +68,7 @@ function Raiz() {
 async function main() {
   // Sin entrenamiento en curso no debe quedar una tarjeta en la pantalla bloqueada
   if (!datos.actual()) quitarCuenta()
+  if (datos.recordatorio()) actualizarRecordatorios() // con los pesos al día
   await Navigation.present({ element: <Raiz />, modalPresentationStyle: "fullScreen" })
   Widget.reloadAll()
   Script.exit()

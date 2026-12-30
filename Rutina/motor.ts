@@ -1,6 +1,6 @@
 // Genera rutinas según objetivo, equipo, nivel, tiempo, peso y estatura.
 import { EJERCICIOS, ESTACIONES_BASICAS, OBJETIVOS, ejercicio } from "./ejercicios"
-import type { Dia, Ejercicio, Equipo, Modo, Objetivo, Patron, Perfil, Prescripcion, Rutina, Serie } from "./tipos"
+import type { Dia, Ejercicio, Equipo, Modo, Objetivo, Patron, Perfil, Prescripcion, Rutina, Serie, Sesion } from "./tipos"
 
 export const imc = (kg: number, cm: number) => kg / (cm / 100) ** 2
 
@@ -242,6 +242,14 @@ export function sugerir(plan: Prescripcion, anterior: Serie[] | null, p: Perfil,
   }
   if (peor < plan.min) return { kg: carga, reps: plan.min, motivo: "Mantén el peso hasta completar" }
   return { kg: carga, reps: Math.min(peor + 1, plan.max), motivo: "Mismo peso, una repetición más" }
+}
+
+// Lo que conviene hacer en un ejercicio, según la última vez que lo hiciste
+export function sugerirSegun(sesiones: Sesion[], plan: Prescripcion, p: Perfil, kg: number) {
+  const previa = [...sesiones].reverse()
+    .flatMap((s) => s.ejercicios)
+    .find((e) => e.plan.ejercicioId === plan.ejercicioId && e.series.some((x) => x.hecha))
+  return sugerir(plan, previa?.series ?? null, p, kg)
 }
 
 export const UNIDAD: Record<Modo, string> = { peso: "reps", reps: "reps", segundos: "s", minutos: "min" }

@@ -5,6 +5,7 @@ import {
   LiveActivityUIExpandedLeading, LiveActivityUIExpandedTrailing, ProgressView, Spacer, Text, TimerIntervalLabel, VStack,
 } from "scripting"
 import type { LiveActivityUIBuilder } from "scripting"
+import { SerieListaIntent } from "./app_intents"
 import { C, Etiqueta, serif } from "./ui"
 
 export type SerieId = { sesion: string; ejercicio: string; numero: number }
@@ -14,10 +15,6 @@ export type EstadoTarjeta = {
   serie: SerieId | null        // la que marca el botón; null si ya no quedan
 }
 export const NOMBRE = "RutinaDescanso"
-
-// app_intents.tsx entrega el botón, así los dos archivos no se importan entre sí
-let crearIntent: ((s: SerieId) => any) | null = null
-export const conectarBoton = (f: (s: SerieId) => any) => { crearIntent = f }
 
 function Reloj({ s, tam, ancho, color }: { s: EstadoTarjeta; tam: number; ancho: number; color: any }) {
   if (!s.hasta) return s.serie
@@ -35,8 +32,8 @@ function Barra({ s }: { s: EstadoTarjeta }) {
 }
 
 function SerieLista({ s }: { s: EstadoTarjeta }) {
-  if (!s.serie || !crearIntent) return <EmptyView />
-  return <Button buttonStyle="plain" intent={crearIntent(s.serie)}>
+  if (!s.serie) return <EmptyView />
+  return <Button buttonStyle="plain" intent={SerieListaIntent(s.serie)}>
     <HStack spacing={8} frame={{ maxWidth: "infinity", height: 38 }} background={<Capsule fill={C.cafe} />}>
       <Image systemName="checkmark" font={13} foregroundStyle="#FFFFFF" />
       <Text font={15} fontWeight="medium" foregroundStyle="#FFFFFF">Serie lista</Text>

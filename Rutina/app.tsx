@@ -3,7 +3,7 @@ import { useState, Widget } from "scripting"
 import { actualizarRecordatorios } from "./avisos"
 import { datos } from "./datos"
 import { EJERCICIOS, ejercicio } from "./ejercicios"
-import { generarRutina, prescribir, programaRecomendado, sugerir } from "./motor"
+import { generarRutina, prescribir, programaRecomendado, sugerirSegun } from "./motor"
 import type { Dia, Perfil, Recordatorio, Sesion } from "./tipos"
 
 export function useApp() {
@@ -83,10 +83,7 @@ export function useApp() {
 
     // Lo que conviene hacer hoy en un ejercicio, según la última vez
     sugerencia(plan: Dia["ejercicios"][number]) {
-      const previas = [...sesiones].reverse()
-        .flatMap((s) => s.ejercicios)
-        .find((e) => e.plan.ejercicioId === plan.ejercicioId && e.series.some((x) => x.hecha))
-      return sugerir(plan, previas?.series ?? null, { ...perfil!, objetivo: rutina?.objetivo ?? perfil!.objetivo }, kg)
+      return sugerirSegun(sesiones, plan, { ...perfil!, objetivo: rutina?.objetivo ?? perfil!.objetivo }, kg)
     },
 
     // El botón de la pantalla bloqueada puede haber avanzado el entrenamiento
@@ -104,6 +101,7 @@ export function useApp() {
       setSesiones(lista)
       setActual(null)
       Widget.reloadAll()
+      if (recordatorio) actualizarRecordatorios() // cambian los pesos sugeridos
     },
     borrarSesion(id: string) {
       const lista = sesiones.filter((s) => s.id !== id)

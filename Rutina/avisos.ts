@@ -1,11 +1,12 @@
 // Avisos que maneja iOS: fin de descanso, cuenta regresiva en pantalla bloqueada
 // y recordatorio de los días de entrenamiento
 import { LiveActivity, Notification } from "scripting"
-import { datos, desdeLunes } from "./datos"
+import { datos, desdeLunes, DIAS, num } from "./datos"
+import { ejercicio } from "./ejercicios"
 import { ActividadEntreno, NOMBRE } from "./live_activity"
 import type { EstadoTarjeta } from "./live_activity"
-import { duracionDia } from "./motor"
-import type { Descanso } from "./tipos"
+import { duracionDia, sugerirSegun, textoPlan } from "./motor"
+import type { Descanso, Dia, Perfil } from "./tipos"
 
 const DESCANSO = "rutina-descanso", RECORDATORIO = "rutina-recordatorio"
 const icono = (systemImage: string) => ({ systemImage, color: "#D9A35A" as const })
@@ -41,6 +42,22 @@ async function quitar(hilo: string) {
 }
 
 // ── Recordatorio semanal ──────────────────────────────
+export type DetalleDia = { etiqueta: string; nombre: string; ejercicios: { nombre: string; plan: string; carga: string }[] }
+
+function detalleDe(dia: Dia, d: number, p: Perfil): DetalleDia {
+  const sesiones = datos.sesiones(), kg = datos.pesos().pop()?.kg ?? 70
+  return {
+    etiqueta: `${DIAS[d]} · unos ${duracionDia(dia)} min`, nombre: dia.nombre,
+    ejercicios: dia.ejercicios.map((plan) => {
+      const x = ejercicio(plan.ejercicioId)
+      return {
+        nombre: x.nombre, plan: textoPlan(plan).replace("por lado", "c/lado"),
+        carga: x.modo === "peso" ? `${num(sugerirSegun(sesiones, plan, p, kg).kg)} kg` : "",
+      }
+    }),
+  }
+}
+
 async function programarRecordatorios() {
   const r = datos.recordatorio(), perfil = datos.perfil(), rutina = datos.rutina()
   if (!r || !perfil || !rutina) return true
@@ -52,6 +69,9 @@ async function programarRecordatorios() {
       title: `Hoy toca: ${dia.nombre}`,
       body: `${dia.ejercicios.length} ejercicios · unos ${duracionDia(dia)} min`,
       threadIdentifier: RECORDATORIO,
+      // notification.tsx dibuja el detalle al mantener presionado
+      customUI: true,
+      userInfo: { dia: JSON.stringify(detalleDe(dia, d, { ...perfil, objetivo: rutina.objetivo })) },
       iconImageData: icono("figure.strengthtraining.traditional"),
       // En iOS la semana parte en domingo = 1
       trigger: new CalendarNotificationTrigger({
