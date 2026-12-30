@@ -1,9 +1,10 @@
 // Estado compartido por todas las pantallas
 import { useState, Widget } from "scripting"
+import { actualizarRecordatorios } from "./avisos"
 import { datos } from "./datos"
 import { EJERCICIOS, ejercicio } from "./ejercicios"
 import { generarRutina, prescribir, programaRecomendado, sugerir } from "./motor"
-import type { Dia, Perfil, Sesion } from "./tipos"
+import type { Dia, Perfil, Recordatorio, Sesion } from "./tipos"
 
 export function useApp() {
   const [perfil, setPerfil] = useState(() => datos.perfil())
@@ -11,16 +12,31 @@ export function useApp() {
   const [pesos, setPesos] = useState(() => datos.pesos())
   const [sesiones, setSesiones] = useState(() => datos.sesiones())
   const [actual, setActual] = useState(() => datos.actual())
+  const [recordatorio, setRecordatorio] = useState(() => datos.recordatorio())
   const kg = pesos[pesos.length - 1]?.kg ?? 70
 
   const guardarRutina = (r: NonNullable<typeof rutina>) => {
     datos.guardarRutina(r)
     setRutina(r)
     Widget.reloadAll()
+    if (recordatorio) actualizarRecordatorios() // cambian los días o los nombres
   }
 
   return {
-    perfil, rutina, pesos, sesiones, actual, kg,
+    perfil, rutina, pesos, sesiones, actual, kg, recordatorio,
+
+    async guardarRecordatorio(v: Recordatorio | null) {
+      datos.guardarRecordatorio(v)
+      setRecordatorio(v)
+      const ok = await actualizarRecordatorios()
+      if (ok || !v) return
+      datos.guardarRecordatorio(null)
+      setRecordatorio(null)
+      await Dialog.alert({
+        title: "No pude activar el recordatorio",
+        message: "En Ajustes de iOS, entra a Scripting y activa las notificaciones. Después inténtalo otra vez.",
+      })
+    },
 
     // Al cambiar el perfil se recalcula la rutina. Si cambió el objetivo
     // o el programa ya no existe, se vuelve a la recomendada.

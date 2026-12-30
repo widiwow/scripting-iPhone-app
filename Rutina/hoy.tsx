@@ -24,7 +24,7 @@ export function Hoy({ app, entrenar, salir }: { app: App; entrenar: (d: Dia) => 
     <Encabezado etiqueta={`${DIAS[ahora.getDay()]} ${ahora.getDate()} ${MESES[ahora.getMonth()]}`}
       titulo={listo ? "Entrenamiento hecho" : descanso ? "Hoy descansas" : "Tu rutina de hoy"}
       texto={listo ? "Buen trabajo. Ahora toca recuperar."
-        : descanso ? `Vuelves ${sigue!.cuando} con ${dia.nombre.toLowerCase()}.` : `${rutina.nombre} · ${OBJETIVOS[rutina.objetivo].frase}`}
+        : descanso ? `Vuelves ${sigue!.cuando} con ${dia.nombre[0].toLowerCase() + dia.nombre.slice(1)}.` : `${rutina.nombre} · ${OBJETIVOS[rutina.objetivo].frase}`}
       icono="xmark" accion={salir} />
 
     {app.actual ? <Tarjeta>

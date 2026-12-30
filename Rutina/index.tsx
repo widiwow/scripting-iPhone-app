@@ -1,5 +1,7 @@
 import { Button, Capsule, HStack, Image, Navigation, RoundedRectangle, Script, Text, useState, VStack, Widget, ZStack } from "scripting"
 import { useApp } from "./app"
+import { quitarCuenta } from "./avisos"
+import { datos } from "./datos"
 import { Hoy } from "./hoy"
 import { Bienvenida, PantallaPerfil } from "./perfil"
 import { Progreso } from "./progreso"
@@ -58,6 +60,8 @@ function Raiz() {
 }
 
 async function main() {
+  // Si la app se cerró durante un descanso que ya terminó, quita su cuenta regresiva
+  if ((datos.descanso()?.hasta ?? 0) < Date.now()) quitarCuenta()
   await Navigation.present({ element: <Raiz />, modalPresentationStyle: "fullScreen" })
   Widget.reloadAll()
   Script.exit()

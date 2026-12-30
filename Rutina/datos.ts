@@ -1,6 +1,6 @@
 // Guardado y cálculos de progreso
 import { ejercicio } from "./ejercicios"
-import type { Descanso, Dia, Perfil, RegistroPeso, Rutina, Serie, Sesion } from "./tipos"
+import type { Descanso, Dia, Perfil, Recordatorio, RegistroPeso, Rutina, Serie, Sesion } from "./tipos"
 
 // "function" y no flecha: Scripting compila los .ts como TSX y ahí "<T>(" se lee como etiqueta
 function leer<T>(clave: string, defecto: T): T {
@@ -14,6 +14,8 @@ export const datos = {
   sesiones: () => leer<Sesion[]>("sesiones", []),
   actual: () => leer<Sesion | null>("actual", null),
   descanso: () => leer<Descanso | null>("descanso", null),
+  recordatorio: () => leer<Recordatorio | null>("recordatorio", null),
+  guardarRecordatorio: (v: Recordatorio | null) => v ? Storage.set("recordatorio", v) : Storage.remove("recordatorio"),
   guardarPerfil: (v: Perfil) => Storage.set("perfil", v),
   guardarRutina: (v: Rutina) => Storage.set("rutina", v),
   guardarSesiones: (v: Sesion[]) => Storage.set("sesiones", v),
@@ -65,7 +67,7 @@ export function leerNumero(t: string | null | undefined) {
 }
 
 // ── Qué toca hoy ──────────────────────────────────────
-const desdeLunes = (dias: number[]) => [...dias].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+export const desdeLunes = (dias: number[]) => [...dias].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
 
 export function diaDe(fecha: Date, rutina: Rutina, perfil: Perfil): Dia | null {
   const i = desdeLunes(perfil.dias).indexOf(fecha.getDay())
