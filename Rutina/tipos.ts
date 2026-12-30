@@ -75,6 +75,8 @@ export type Perfil = {
 
 export type Serie = { kg: number; reps: number; hecha: boolean }
 
+export type Descanso = { desde: number; hasta: number }
+
 export type Sesion = {
   id: string
   fecha: string           // AAAA-MM-DD

@@ -8,7 +8,7 @@ A workout app and widget for [Scripting](https://scripting.fun) (iPhone). The in
 - Adapts to your equipment: multi-gym, dumbbells, pull-up bar, bike, treadmill, barbell, bench, bands, kettlebell, rope, box, or nothing at all
 - Looks up your multi-gym model online, detects its stations and builds the routine with them
 - Uses your weight, height, experience, training days and session length to pick exercises and starting loads
-- Logs weight and reps for every set, with a rest timer; suggests the next load (double progression)
+- Logs weight and reps for every set, with a rest timer that also notifies you when the phone is locked; suggests the next load (double progression)
 - Charts for body weight, estimated 1RM per exercise and weekly sets
 - Widgets: medium (today's routine and latest progress) and large (adds a progress chart)
 

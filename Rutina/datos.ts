@@ -1,6 +1,6 @@
 // Guardado y cálculos de progreso
 import { ejercicio } from "./ejercicios"
-import type { Dia, Perfil, RegistroPeso, Rutina, Serie, Sesion } from "./tipos"
+import type { Descanso, Dia, Perfil, RegistroPeso, Rutina, Serie, Sesion } from "./tipos"
 
 // "function" y no flecha: Scripting compila los .ts como TSX y ahí "<T>(" se lee como etiqueta
 function leer<T>(clave: string, defecto: T): T {
@@ -13,9 +13,11 @@ export const datos = {
   pesos: () => leer<RegistroPeso[]>("pesos", []),
   sesiones: () => leer<Sesion[]>("sesiones", []),
   actual: () => leer<Sesion | null>("actual", null),
+  descanso: () => leer<Descanso | null>("descanso", null),
   guardarPerfil: (v: Perfil) => Storage.set("perfil", v),
   guardarRutina: (v: Rutina) => Storage.set("rutina", v),
   guardarSesiones: (v: Sesion[]) => Storage.set("sesiones", v),
+  guardarDescanso: (v: Descanso | null) => v ? Storage.set("descanso", v) : Storage.remove("descanso"),
   guardarActual: (v: Sesion | null) => v ? Storage.set("actual", v) : Storage.remove("actual"),
   // Un registro por día: el último reemplaza al anterior
   guardarPeso(kg: number, fecha = clave(new Date())) {

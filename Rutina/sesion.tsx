@@ -1,10 +1,11 @@
 import { Button, HStack, Image, RoundedRectangle, Spacer, Text, TextField, TimerIntervalLabel, useEffect, useState, VStack } from "scripting"
 import { App, lugar } from "./app"
-import { clave, leerNumero, marcas, num, seriesHechas, textoSerie, ultimasSeries, valorSerie, volumen } from "./datos"
+import { avisarDescanso, cancelarAviso } from "./avisos"
+import { clave, datos, leerNumero, marcas, num, seriesHechas, textoSerie, ultimasSeries, valorSerie, volumen } from "./datos"
 import { ejercicio } from "./ejercicios"
 import { HojaEjercicio } from "./hoja_ejercicio"
 import { textoPlan, UNIDAD } from "./motor"
-import type { Dia, Prescripcion, Serie, Sesion } from "./tipos"
+import type { Descanso, Dia, Prescripcion, Serie, Sesion } from "./tipos"
 import { Avance, Boton, C, Encabezado, Etiqueta, Hoja, Nota, Pagina, Tarjeta } from "./ui"
 
 export function nuevaSesion(app: App, dia: Dia): Sesion {
@@ -39,9 +40,34 @@ function Campo({ valor, unidad, cambiar, decimal }:
   </HStack>
 }
 
+// Lo que toca después del descanso: "Press de banca con barra · serie 2 de 3 · 20 kg"
+function siguiente(s: Sesion, ie: number) {
+  const orden = [s.ejercicios[ie], ...s.ejercicios.slice(ie + 1), ...s.ejercicios.slice(0, ie)]
+  const e = orden.find((q) => q.series.some((x) => !x.hecha))
+  if (!e) return "Ya puedes terminar"
+  const x = ejercicio(e.plan.ejercicioId)
+  const is = e.series.findIndex((q) => !q.hecha)
+  return [x.nombre, `serie ${is + 1} de ${e.series.length}`, x.modo === "peso" ? `${num(e.series[is].kg)} kg` : ""]
+    .filter(Boolean).join(" · ")
+}
+
+let avisoFallo = false // para explicarlo una sola vez
+
 export function PantallaSesion({ app, volver }: { app: App; volver: () => void }) {
   const s = app.actual!
-  const [descanso, ponerDescanso] = useState<{ desde: number; hasta: number } | null>(null)
+  // Se guarda para seguir contando si sales del entrenamiento o se cierra la app
+  const [descanso, setDescanso] = useState<Descanso | null>(() => {
+    const d = datos.descanso()
+    return d && d.hasta > Date.now() ? d : null
+  })
+  const ponerDescanso = (d: Descanso | null) => {
+    datos.guardarDescanso(d)
+    setDescanso(d)
+  }
+  const cortarDescanso = () => {
+    ponerDescanso(null)
+    cancelarAviso()
+  }
   const [abierto, abrir] = useState<Prescripcion | null>(null)
   const total = s.ejercicios.reduce((t, e) => t + e.series.length, 0)
   const hechas = seriesHechas(s)
@@ -68,15 +94,29 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
   const marcar = (ie: number, is: number) => {
     const { plan, series } = s.ejercicios[ie]
     const lista = !series[is].hecha
-    editar(ie, (q) => q.map((x, i) => (i === is ? { ...x, hecha: lista } : x)))
+    const nueva: Sesion = {
+      ...s, ejercicios: s.ejercicios.map((e, i) => i !== ie ? e
+        : { ...e, series: e.series.map((x, j) => (j === is ? { ...x, hecha: lista } : x)) }),
+    }
+    app.guardarActual(nueva)
     HapticFeedback.mediumImpact()
-    ponerDescanso(lista && plan.descanso > 0 && hechas + 1 < total
-      ? { desde: Date.now(), hasta: Date.now() + plan.descanso * 1000 } : null)
+    if (!lista || plan.descanso === 0 || hechas + 1 >= total) return cortarDescanso()
+    const desde = Date.now(), hasta = desde + plan.descanso * 1000
+    ponerDescanso({ desde, hasta })
+    avisarDescanso(hasta, siguiente(nueva, ie)).then((ok) => {
+      if (ok || avisoFallo) return
+      avisoFallo = true
+      Dialog.alert({
+        title: "Sin aviso de descanso",
+        message: "No pude programarlo. En Ajustes de iOS, entra a Scripting y activa las notificaciones con sonido. El contador sigue funcionando en la app.",
+      })
+    })
   }
 
   const terminar = async () => {
     if (hechas === 0) {
       if (await Dialog.confirm({ title: "¿Descartar entrenamiento?", message: "No marcaste ninguna serie.", confirmLabel: "Descartar", cancelLabel: "Seguir" })) {
+        cortarDescanso()
         app.guardarActual(null)
         volver()
       }
@@ -92,6 +132,7 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
     })
     const min = Math.max(1, Math.round((Date.now() - s.inicio) / 60000))
     const kilos = volumen(s)
+    cortarDescanso()
     app.terminar({ ...s, fin: Date.now() })
     volver()
     await Dialog.alert({
@@ -110,7 +151,7 @@ export function PantallaSesion({ app, volver }: { app: App; volver: () => void }
       <Image systemName="timer" font={15} foregroundStyle={C.oro} />
       <TimerIntervalLabel from={descanso.desde} to={descanso.hasta} font={17} fontWeight="semibold" monospacedDigit
         foregroundStyle={C.tinta} fixedSize />
-      <Button buttonStyle="plain" action={() => ponerDescanso(null)}>
+      <Button buttonStyle="plain" action={cortarDescanso}>
         <Text font={13} foregroundStyle={C.oro} padding={8}>Saltar</Text>
       </Button>
     </HStack> : null}
