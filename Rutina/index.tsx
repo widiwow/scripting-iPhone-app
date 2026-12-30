@@ -1,0 +1,66 @@
+import { Button, Capsule, HStack, Image, Navigation, RoundedRectangle, Script, Text, useState, VStack, Widget, ZStack } from "scripting"
+import { useApp } from "./app"
+import { Hoy } from "./hoy"
+import { Bienvenida, PantallaPerfil } from "./perfil"
+import { Progreso } from "./progreso"
+import { Rutinas } from "./rutinas"
+import { nuevaSesion, PantallaSesion } from "./sesion"
+import { C } from "./ui"
+
+type Pestana = "hoy" | "rutinas" | "progreso" | "perfil"
+const PESTANAS: { id: Pestana; texto: string; icono: string }[] = [
+  { id: "hoy", texto: "Hoy", icono: "figure.strengthtraining.traditional" },
+  { id: "rutinas", texto: "Rutinas", icono: "list.bullet.rectangle" },
+  { id: "progreso", texto: "Progreso", icono: "chart.xyaxis.line" },
+  { id: "perfil", texto: "Perfil", icono: "person" },
+]
+
+function Barra({ valor, cambiar }: { valor: Pestana; cambiar: (p: Pestana) => void }) {
+  return <HStack spacing={0} padding={{ horizontal: 10, vertical: 8 }}
+    background={<RoundedRectangle cornerRadius={32} fill={C.tarjeta} />}
+    overlay={<RoundedRectangle cornerRadius={32} allowsHitTesting={false}
+      stroke={{ shapeStyle: C.borde, strokeStyle: { lineWidth: 1 } }} />}>
+    {PESTANAS.map((p) => {
+      const activa = p.id === valor
+      return <Button key={p.id} buttonStyle="plain" action={() => cambiar(p.id)}>
+        <VStack spacing={4} frame={{ maxWidth: "infinity" }} contentShape="rect">
+          <Image systemName={p.icono} font={17} foregroundStyle={activa ? C.oro : C.gris}
+            frame={{ width: 50, height: 32 }} background={<Capsule fill={activa ? C.activo : "clear"} />} />
+          <Text font={11} fontWeight={activa ? "semibold" : "regular"} foregroundStyle={activa ? C.oro : C.gris}>{p.texto}</Text>
+        </VStack>
+      </Button>
+    })}
+  </HStack>
+}
+
+function Raiz() {
+  const app = useApp()
+  const salir = Navigation.useDismiss()
+  const [pestana, ir] = useState<Pestana>("hoy")
+  const [entrenando, entrenar] = useState(false)
+
+  let vista
+  if (!app.perfil || !app.rutina) vista = <Bienvenida app={app} salir={() => salir()} />
+  else if (entrenando && app.actual) vista = <PantallaSesion app={app} volver={() => entrenar(false)} />
+  else vista = <VStack spacing={0} safeAreaInset={{
+    bottom: { spacing: 0, content: <VStack padding={{ horizontal: 16, top: 6, bottom: 4 }}><Barra valor={pestana} cambiar={ir} /></VStack> },
+  }}>
+    {pestana === "hoy" ? <Hoy app={app} salir={() => salir()} entrenar={(dia) => {
+      if (!app.actual) app.guardarActual(nuevaSesion(app, dia))
+      entrenar(true)
+    }} />
+      : pestana === "rutinas" ? <Rutinas app={app} />
+      : pestana === "progreso" ? <Progreso app={app} />
+      : <PantallaPerfil app={app} />}
+  </VStack>
+
+  return <ZStack background={C.fondo} preferredColorScheme="light" tint={C.oro}
+    frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>{vista}</ZStack>
+}
+
+async function main() {
+  await Navigation.present({ element: <Raiz />, modalPresentationStyle: "fullScreen" })
+  Widget.reloadAll()
+  Script.exit()
+}
+main()

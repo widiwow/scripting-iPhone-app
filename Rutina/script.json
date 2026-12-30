@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "contributors": [],
+  "runInApp": false,
+  "name": "Rutina",
+  "intentInputTypes": [],
+  "iconImage": null,
+  "remoteResource": null,
+  "permissions": null,
+  "color": "rgba(122, 94, 71, 1)",
+  "localizedNames": {
+    "de": "",
+    "it": "",
+    "es": "",
+    "fr": "",
+    "pt": "",
+    "ru": "",
+    "ja": "",
+    "zh": "",
+    "en": ""
+  },
+  "remoteDefinitionId": null,
+  "localizedDescriptions": {
+    "it": "",
+    "en": "",
+    "es": "",
+    "zh": "",
+    "pt": "",
+    "ja": "",
+    "de": "",
+    "fr": "",
+    "ru": ""
+  },
+  "description": "Workout planner and tracker adapted to your goal and equipment, with widgets",
+  "author": {
+    "email": "",
+    "name": "Nicolas Cisternas Torres",
+    "homepage": "https://github.com/widiwow"
+  },
+  "icon": "figure.strengthtraining.traditional",
+  "entry": "index.tsx"
+}
