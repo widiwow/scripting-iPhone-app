@@ -12,6 +12,7 @@ A workout app and widget for [Scripting](https://scripting.fun) (iPhone). The in
 - Live Activity on the lock screen and Dynamic Island: next set, rest countdown and a button to log the set without unlocking
 - Optional weekly reminder on your training days; long-press it to see every exercise, sets and load
 - Charts for body weight, estimated 1RM per exercise and weekly sets
+- Backup: save everything to a file in Files or iCloud Drive and restore it on any phone
 - Widgets: medium (today's routine and latest progress) and large (adds a progress chart)
 
 ## Installation

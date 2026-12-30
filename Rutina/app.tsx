@@ -5,6 +5,8 @@ import { datos } from "./datos"
 import { EJERCICIOS, ejercicio } from "./ejercicios"
 import { traerAvance } from "./entreno"
 import { generarRutina, prescribir, programaRecomendado, sugerirSegun } from "./motor"
+import { juntar } from "./respaldo"
+import type { Copia } from "./respaldo"
 import type { Dia, Perfil, Recordatorio, Sesion } from "./tipos"
 
 export function useApp() {
@@ -37,6 +39,24 @@ export function useApp() {
         title: "No pude activar el recordatorio",
         message: "En Ajustes de iOS, entra a Scripting y activa las notificaciones. Después inténtalo otra vez.",
       })
+    },
+
+    // Recupera una copia sin borrar el historial que ya hay en el teléfono
+    restaurar(c: Copia) {
+      const j = juntar(c, pesos, sesiones)
+      datos.guardarPesos(j.pesos)
+      datos.guardarSesiones(j.sesiones)
+      datos.guardarRutina(c.rutina)
+      datos.guardarRecordatorio(c.recordatorio)
+      datos.guardarPerfil(c.perfil)
+      setPesos(j.pesos)
+      setSesiones(j.sesiones)
+      setRutina(c.rutina)
+      setRecordatorio(c.recordatorio)
+      setPerfil(c.perfil)
+      Widget.reloadAll()
+      actualizarRecordatorios()
+      return { perfil: c.perfil, kg: j.pesos[j.pesos.length - 1]?.kg ?? 70 }
     },
 
     // Al cambiar el perfil se recalcula la rutina. Si cambió el objetivo
